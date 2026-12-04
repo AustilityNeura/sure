@@ -43,7 +43,9 @@ gem "sidekiq-cron"
 gem "sidekiq-unique-jobs"
 
 # Monitoring
-gem "vernier"
+install_if -> { !Gem.win_platform? } do
+  gem "vernier"
+end
 gem "rack-mini-profiler"
 gem "sentry-ruby"
 gem "sentry-rails"
@@ -141,7 +143,9 @@ group :development do
   gem "web-console"
   gem "faker"
   gem "benchmark-ips"
-  gem "stackprof"
+  install_if -> { !Gem.win_platform? } do
+    gem "stackprof"
+  end
   gem "derailed_benchmarks"
   gem "foreman"
 end

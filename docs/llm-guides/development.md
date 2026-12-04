@@ -35,6 +35,45 @@ Lookbook is mounted at `/design-system` outside production; see
 [`config/routes.rb`](../../config/routes.rb). Letter Opener supports development
 email previews. Use Docker/devcontainers where useful for consistent environments.
 
+## Native Windows development
+
+Use the x64 RubyInstaller **with DevKit** for the version in
+[`.ruby-version`](../../.ruby-version). Enable its UCRT64 environment with
+`ridk enable` before running Bundler. The native extensions require a compiler
+and the UCRT64 development libraries. In the MSYS2 UCRT64 terminal, install:
+
+```sh
+pacman -S --needed make mingw-w64-ucrt-x86_64-gcc \
+  mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-openssl \
+  mingw-w64-ucrt-x86_64-libyaml mingw-w64-ucrt-x86_64-postgresql \
+  mingw-w64-ucrt-x86_64-libvips
+```
+
+Install PostgreSQL 18 for Windows and a Redis 7 or later compatible server such
+as Memurai Developer. The PostgreSQL package above supplies the client library
+for the Ruby extension. Use the native PostgreSQL service for database storage.
+See [PostgreSQL for Windows](https://www.postgresql.org/download/windows/) and
+[Redis on Windows](https://redis.io/docs/latest/operate/oss_and_stack/install/install-redis/install-redis-on-windows/).
+
+Point `.env.local` at your development database and Redis instance. Copy the
+starting values from [`.env.local.example`](../../.env.local.example), use your
+local credentials and choose a separate test database. Install the dependencies
+with `bundle install` and `npm install`. For authorized development setup, run
+`bundle exec ruby bin/rails db:prepare` and
+`bundle exec ruby bin/rails tailwindcss:build` from PowerShell. Start the web
+process and Sidekiq in separate terminals using the same local configuration:
+
+```powershell
+bundle exec ruby bin/rails server --binding 127.0.0.1
+bundle exec sidekiq
+```
+
+The Unix development launcher `bin/dev` runs the web process, Sidekiq and the
+CSS watcher together. To watch CSS in a separate Windows terminal, use
+`bundle exec ruby bin/rails tailwindcss:watch`. Vernier and StackProf profiling
+are skipped on native Windows. PostgreSQL hosting, background work and the
+Zakat calculation continue to use the standard application code.
+
 ## Before opening a pull request
 
 Run these checks locally before **every** PR. All required checks must pass before

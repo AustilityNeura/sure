@@ -18,12 +18,11 @@ if ENV["SENTRY_DSN"].present?
     # We recommend adjusting this value in production.
     config.traces_sample_rate = 0.25
 
-    # Set profiles_sample_rate to profile 100%
-    # of sampled transactions.
-    # We recommend adjusting this value in production.
-    config.profiles_sample_rate = 0.25
+    if defined?(::Vernier)
+      config.profiles_sample_rate = 0.25
+      config.profiler_class = Sentry::Vernier::Profiler
+    end
 
     config.release = Rails.root.join(".sure-version").read.strip rescue nil
-    config.profiler_class = Sentry::Vernier::Profiler
   end
 end
