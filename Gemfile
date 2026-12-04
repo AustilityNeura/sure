@@ -145,8 +145,8 @@ group :development do
   gem "benchmark-ips"
   install_if -> { !Gem.win_platform? } do
     gem "stackprof"
+    gem "derailed_benchmarks"
   end
-  gem "derailed_benchmarks"
   gem "foreman"
 end
 
