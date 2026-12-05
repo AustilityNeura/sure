@@ -2,7 +2,6 @@
   "ar": {
     "zakat": {
       "title": "الزكاة",
-      "accounts_nav": "الحسابات",
       "journey": {
         "progress": "تقدّم المراجعة",
         "stages": {
@@ -120,7 +119,6 @@
       "saved_on": "تاريخ الحفظ",
       "workspace": {
         "title": "تقدير الزكاة",
-        "overview": "نظرة عامة",
         "date_prices": "التاريخ والأسعار",
         "assets": "الحسابات والمعادن",
         "asset_help": "ما الذي أُدرجه؟",

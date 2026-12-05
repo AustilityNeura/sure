@@ -55,7 +55,7 @@ covers the shared visual system and how the Zakat screens use it.
 
 | Where | Responsibility |
 | --- | --- |
-| [Routes](config/routes.rb), [Reports index](app/views/reports/index.html.erb), [Zakat controller](app/controllers/zakat_reviews_controller.rb) | Expose **Reports → Zakat** through the existing per-user Preview Features gate. Validate the request and serve private, uncached pages. |
+| [Routes](config/routes.rb), [Main navigation](app/views/layouts/application.html.erb), [Zakat controller](app/controllers/zakat_reviews_controller.rb) | Expose **Zakat** in the main navigation through the existing per-user Preview Features gate. Validate the request and serve private, uncached pages. |
 | [Review](app/models/zakat_review.rb), [migration](db/migrate/20261204120000_create_zakat_reviews.rb) | Store assessment date, report currency, method version, the user's inputs and the original estimate. Resolve included accounts through the viewer's current access. |
 | [Report](app/models/zakat_review/report.rb), [Transfers](app/models/zakat_review/transfers.rb) | Read dated balances and exchange rates, review recorded transfers, validate facts and detect relevant balance-history changes. |
 | [Calculation](app/models/zakat_review/calculation.rb) | Compute the thresholds, per-section amounts and total with exact decimal arithmetic. Keep these rules in Ruby. |

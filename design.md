@@ -57,8 +57,10 @@ tokens or stylesheets.
 
 ## Zakat screens
 
-- **Entry.** Access Zakat from Reports when Preview Features is enabled. The
-  list opens saved reviews and offers a primary action to start a new review.
+- **Entry.** Access Zakat from the desktop sidebar or mobile bottom bar when
+  Preview Features is enabled. Zakat uses the shared app navigation and opens
+  with the optional panels collapsed so the review has more space.
+  The list opens saved reviews and offers an action to start a new review.
 - **Form.** Show date and quote first. Group account inputs with disclosures and
   put the optional metal fields and source details in their own disclosures.
   Keep labels beside the fields and keep the confirmation next to the submit

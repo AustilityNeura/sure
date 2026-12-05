@@ -18,7 +18,7 @@ class ZakatReviewsTest < ApplicationSystemTestCase
     ExchangeRate.insert_all((opening..date).map { |day| { from_currency: "XAU", to_currency: "USD", date: day, rate: "3110.34768" } })
     ExchangeRate.create!(from_currency: "XAG", to_currency: "USD", date: date, rate: "31.1034768")
     sign_in user
-    visit reports_path
+    visit root_path
     click_link I18n.t("zakat.title", locale: :en)
     assert_current_path zakat_reviews_path, wait: 45
     click_link I18n.t("zakat.start", locale: :en)
@@ -57,6 +57,11 @@ class ZakatReviewsTest < ApplicationSystemTestCase
 
     user.update!(locale: "ar")
     page.current_window.resize_to(410, 900)
+    visit root_path
+    within "nav[data-viewport-target='bottomNav']" do
+      click_link I18n.t("zakat.title", locale: :ar)
+    end
+    assert_current_path zakat_reviews_path, wait: 45
     visit zakat_review_path(review)
     page.execute_script("document.documentElement.dataset.theme = 'dark'")
     assert_selector "html[dir=rtl][data-theme=dark]"

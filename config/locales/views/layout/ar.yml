@@ -3,6 +3,8 @@ ar:
     application:
       insights: البصائر
       privacy_mode: بدّل وضع الخصوصية
+      toggle_accounts_sidebar: إظهار أو إخفاء الشريط الجانبي للحسابات
+      toggle_assistant_sidebar: إظهار أو إخفاء الشريط الجانبي للمساعد
       resize_left_sidebar: غيّر حجم الشريط الجانبي للحسابات
       resize_right_sidebar: غيّر حجم الشريط الجانبي المساعد
       skip_to_main: تخطي إلى المحتوى الرئيسي

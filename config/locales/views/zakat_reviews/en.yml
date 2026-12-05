@@ -2,7 +2,6 @@
   "en": {
     "zakat": {
       "title": "Zakat",
-      "accounts_nav": "Accounts",
       "journey": {
         "progress": "Review progress",
         "stages": {
@@ -120,7 +119,6 @@
       "saved_on": "Saved on",
       "workspace": {
         "title": "Zakat estimate",
-        "overview": "Overview",
         "date_prices": "Date and prices",
         "assets": "Accounts and metals",
         "asset_help": "What should I include?",
