@@ -8,7 +8,7 @@
 <% source_options = opening + zakat_history_options(movements.except(*expenses.map(&:id))) %>
 <% row = hawl&.rows&.[](account.id) %>
 
-<%= render "journey_step", key: "history-#{account.id}", title: t("zakat.journey.history.title"), subtitle: account.name,
+<%= render "journey_step", key: "history-#{account.id}", title: t("zakat.journey.history.title"), subtitle: zakat_account_label(account.name),
   phase: t("zakat.journey.stages.review"), icon_name: "list-checks", hint: t("zakat.journey.history.hint"), optional: true,
   account_step: "account-#{account.id}" do %>
   <fieldset data-zakat-history-fields class="min-w-0 space-y-3" data-controller="zakat-history"

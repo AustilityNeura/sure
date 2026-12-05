@@ -41,7 +41,7 @@
         icon_name: "wallet", hint: t("zakat.journey.assets.hint") do %>
         <div class="grid gap-2 sm:grid-cols-2" hidden data-zakat-wizard-target="choices">
           <% @accounts.each do |account| %>
-            <%= render "journey_choice", key: "account-#{account.id}", name: account.name, detail: account.currency,
+            <%= render "journey_choice", key: "account-#{account.id}", name: zakat_account_label(account.name), detail: account.currency,
               icon_name: account.investment? ? "chart-line" : (account.accountable_type == "Property" ? "house" : "landmark"),
               selected: selections.dig(account.id, "kind").present? || (!@report && ZakatReview::AssetCoverage::LIABILITIES.include?(account.accountable_type)) %>
           <% end %>

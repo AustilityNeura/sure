@@ -1,4 +1,16 @@
 module ZakatReviewsHelper
+  DEMO_ACCOUNT_LABELS = {
+    "Demo Checking" => :checking,
+    "Demo Apartment" => :apartment,
+    "Demo Savings" => :savings,
+    "Demo Rent" => :rent
+  }.freeze
+
+  def zakat_account_label(name)
+    label = DEMO_ACCOUNT_LABELS[name]
+    I18n.locale == :ar && label ? t("zakat.demo_accounts.#{label}") : name
+  end
+
   ZAKAT_HISTORY_FIELDS = %w[opening_lots acquisition_dates spending_sources income_treatments].freeze
 
   def zakat_history_available?(account, input, hawl)

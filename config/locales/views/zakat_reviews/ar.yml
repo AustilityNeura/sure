@@ -1,6 +1,12 @@
 {
   "ar": {
     "zakat": {
+      "demo_accounts": {
+        "checking": "الحساب الجاري",
+        "apartment": "الشقة",
+        "savings": "حساب التوفير",
+        "rent": "حساب الإيجار"
+      },
       "title": "الزكاة",
       "accounts_nav": "الحسابات",
       "journey": {

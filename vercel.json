@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "container",
+  "regions": ["iad1"],
+  "env": {
+    "BINDING": "0.0.0.0",
+    "SELF_HOSTED": "true"
+  },
+  "daemons": {
+    "sidekiq": {
+      "root": ".",
+      "entrypoint": "Dockerfile",
+      "command": ["/rails/bin/docker-entrypoint", "bundle", "exec", "sidekiq"],
+      "instances": { "iad1": 1 }
+    }
+  }
+}

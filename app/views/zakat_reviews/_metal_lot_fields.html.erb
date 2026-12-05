@@ -16,7 +16,7 @@
       <%= line.date_field :acquired_on, label: t("zakat.coverage.acquired_on"), value: lot["acquired_on"], max: @date.iso8601 %>
       <%= line.select :acquisition_method, zakat_options(ZakatReview::MetalLots::METHODS, "methods"),
         { include_blank: true, selected: lot["acquisition_method"], label: t("zakat.coverage.acquisition_method") } %>
-      <% account_options = @accounts.select { |account| ZakatReview::AssetCoverage::PHYSICAL_ACCOUNT_TYPES.include?(account.accountable_type) }.map { |account| [account.name, account.id] } %>
+      <% account_options = @accounts.select { |account| ZakatReview::AssetCoverage::PHYSICAL_ACCOUNT_TYPES.include?(account.accountable_type) }.map { |account| [zakat_account_label(account.name), account.id] } %>
       <div class="sm:col-span-2"><%= line.select :account_id, account_options, { include_blank: true, selected: lot["account_id"], label: t("zakat.coverage.metal_account") } %></div>
       <div class="sm:col-span-2"><%= line.text_area :disposals, label: t("zakat.coverage.disposals"), value: lot["disposals"], rows: 2, dir: "ltr", maxlength: 12000 %></div>
     </div>

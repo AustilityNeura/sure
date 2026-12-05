@@ -19,7 +19,7 @@
       <dd class="flex min-w-0 flex-wrap items-start gap-2">
         <ul class="min-w-0 text-sm">
           <% @accounts.each do |account| %>
-            <%= render "journey_recap_item", key: "account-#{account.id}", name: account.name %>
+            <%= render "journey_recap_item", key: "account-#{account.id}", name: zakat_account_label(account.name) %>
           <% end %>
           <%= render "journey_recap_item", key: "metals", name: t("zakat.metals") %>
         </ul>
@@ -65,7 +65,7 @@
       <p class="font-medium"><%= t("zakat.journey.history.title") %></p>
       <p class="text-sm text-secondary"><%= t("zakat.journey.history.review_hint") %></p>
       <% history_accounts.each do |account| %>
-        <%= render DS::Button.new(text: account.name, variant: :outline, size: :sm, icon: "list-checks",
+        <%= render DS::Button.new(text: zakat_account_label(account.name), variant: :outline, size: :sm, icon: "list-checks",
           data: { action: "zakat-wizard#jump", step: "history-#{account.id}", zakat_history_account: "account-#{account.id}" }) %>
       <% end %>
     </div>
