@@ -1,0 +1,50 @@
+{
+  "en": {
+    "zakat": {
+      "local_prices": {
+        "market": "Valuation market",
+        "reporting": "Reporting currency %{currency}",
+        "title": "Local dealer prices · %{market}",
+        "currency": "Dealer quote currency",
+        "manual_help": "Use the amount a dealer in the selected market would pay you on the assessment date, excluding workmanship. Enter only the metals you need to price manually.",
+        "quote_date": "Dealer quote date",
+        "source": "Dealer name or source URL",
+        "gold_buy": "Gold · dealer buys from owner",
+        "silver_buy": "Silver · dealer buys from owner",
+        "gold_purity": "Quoted gold karat",
+        "silver_purity": "Quoted silver purity (%)",
+        "quote_confirmed": "I confirmed the market, date, and the dealer’s buying price.",
+        "quote_normalized": "For a lower-purity quote, I accept the proportional pure-metal estimate.",
+        "gold_basis": "%{purity}K · per gram",
+        "silver_basis": "%{purity}% fine · per gram",
+        "pure_gram": "per fine gram",
+        "normalized": "The pure-metal equivalent is estimated from the quoted purity.",
+        "indicative": "International benchmark · indicative only",
+        "indicative_help": "Wholesale bids in USD are provided for reference. Use a dated local dealer buying price for the assessment.",
+        "previous": "Previous bulletin on %{date} · %{amount} per gram in the source currency.",
+        "silver_manual": "Enter a dated local silver quote if the review includes eligible silver.",
+        "historical_market": "Market for the historical evidence",
+        "historical_currency": "Original currency of the daily prices",
+        "historical_confirmed": "I verified these dated local dealer buying prices or the documented bound for this market.",
+        "historical_help": "Use dated prices for pure gold per gram, or a documented upper bound in the reporting currency. International XAU rates and annual Nisab announcements are indicative only.",
+        "gold_due_weight": "Physical gold due: %{grams} g of fine gold. The amount shown is its monetary equivalent.",
+        "types": {
+          "local": "Dated local bulletin",
+          "manual": "User-confirmed local quote"
+        },
+        "status": {
+          "manual": "Enter a dated local dealer buying price for this market.",
+          "historical": "No dated local archive is available for this assessment date. Enter a dealer quote for that day.",
+          "unavailable": "The local bulletin is unavailable or incomplete. Enter a dated dealer quote for this market.",
+          "stale": "The local bulletin is stale or dated differently from this assessment. Enter a dealer quote for the assessment date.",
+          "exchange": "The local bulletin is available, but a dated exchange rate is missing. Use a dated local dealer quote in an available currency."
+        }
+      },
+      "issues": {
+        "quote_market": "Select the market where the metals should be valued.",
+        "local_quote_inputs": "Check the manually entered quote’s market, date, currency, amount, purity, and confirmation.",
+        "quote_exchange": "A dated exchange rate is missing for the manually entered quote currency."
+      }
+    }
+  }
+}

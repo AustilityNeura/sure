@@ -4,6 +4,18 @@ module ZakatReviewsHelper
       unit: currency, format: "%n %u", significant: false, strip_insignificant_zeros: true)
   end
 
+  def zakat_market_name(code)
+    country_options.find { |_, value| value == code }&.first || code
+  end
+
+  def zakat_quote_currencies
+    Money::Currency.as_options.map(&:iso_code)
+  end
+
+  def zakat_market_options
+    country_options.map { |label, code| [ label, code, { data: { currency: ZakatReview::MetalQuote.default_currency(code) } } ] }
+  end
+
   def zakat_comparison_rows(report)
     saved = report.review.snapshot
     current = report.cash_summary

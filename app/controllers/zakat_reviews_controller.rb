@@ -16,21 +16,34 @@ class ZakatReviewsController < ApplicationController
     prior = if params[:from].present?
       owner_reviews.find(params[:from]).tap { |review| review.authorized_accounts(Current.user) }
     else
-      owner_reviews.where(method_version: ZakatReview::METHOD).order(created_at: :desc).first
+      owner_reviews.where(method_version: [ ZakatReview::METHOD, ZakatReview::COVERAGE_METHOD ]).order(created_at: :desc).first
     end
     reuse_evidence(prior, same_date: params[:from].present?) if prior
+    saved_market = @answers["market"].presence if params[:from].present?
+    @market = saved_market || Current.family.country.to_s.upcase
   end
 
   def metal_quotes
-    @quote = ZakatReview::MetalQuote.current(currency: Current.family.currency)
+    @date = Date.iso8601(params[:date].presence&.to_s || Date.current.iso8601)
+    @market = params[:market].to_s
+    currency = Current.family.currency
+    @local = ZakatReview::MetalQuote.current(market: @market, date: @date, currency: currency)
+    @quote = @local.quote
+    if @date == Date.current && ZakatReview::MetalQuote.valid_market?(@market) && @quote&.dig("records", "gold").nil?
+      @indicative = ZakatReview::MetalQuote.benchmark(currency: "USD")
+    end
     render layout: false
+  rescue Date::Error
+    head :bad_request
   end
 
   def create
     @date = Date.iso8601(params.require(:assessment_date).to_s)
     fields = params.require(:review)
     raise ActionController::ParameterMissing, :review unless fields.is_a?(ActionController::Parameters)
-    @answers = fields.permit(:gold_price, :quote_source, :silver_price, :confirmed, :historical_prices, :historical_assets,
+    @answers = fields.permit(:market, :gold_price, :quote_source, :silver_price, :quote_market, :quote_date, :quote_currency,
+      :quote_unit, :gold_purity, :silver_purity, :quote_confirmed, :quote_normalized, :historical_market, :historical_currency,
+      :historical_local_confirmed, :confirmed, :historical_prices, :historical_assets,
       :historical_ceiling, :historical_start, :historical_end, :historical_source, :fifo_confirmed, :calendar_confirmed,
       :cash_pool_complete, metal_lots: ZakatReview::MetalLots::FIELDS).to_h
     if @answers["metal_lots"].is_a?(Hash)
@@ -49,15 +62,17 @@ class ZakatReviewsController < ApplicationController
 
     raise Date::Error if @date.future?
     currency = Current.family.currency
+    @market = @answers["market"].to_s
     @metal_quote_token = params.dig(:review, :metal_quote)
-    @metal_quote = ZakatReview::MetalQuote.verify(@metal_quote_token, currency: currency, date: @date)
-    answers = ZakatReview::MetalQuote.apply(@answers, quote: @metal_quote)
+    @metal_quote = ZakatReview::MetalQuote.verify(@metal_quote_token, market: @market, currency: currency, date: @date)
+    answers = ZakatReview::MetalQuote.apply(@answers, quote: @metal_quote, market: @market, currency: currency, date: @date)
     review = ZakatReview.new(user: Current.user, assessment_date: @date, currency: currency,
       method_version: ZakatReview::METHOD, answers: answers)
     preview = params[:preview] == "1"
     save_evidence = params[:save_evidence] == "1"
     consistent_read do
       @report = ZakatReview::Report.new(review, Current.user, preview: preview || save_evidence)
+      review.answers["historical_fx"] = @report.historical_fx if @report.historical_fx
       @needs_confirmation = !preview && !save_evidence && @report.revision.present? && @report.revision != params[:reviewed_revision]
       if save_evidence && @report.evidence_saveable?
         review.update!(snapshot: @report.snapshot.merge("draft" => true, "total" => nil))
@@ -78,6 +93,7 @@ class ZakatReviewsController < ApplicationController
   rescue Date::Error, ActionController::ParameterMissing
     @answers ||= {}
     @date ||= Date.current
+    @market ||= @answers["market"].presence || Current.family.country.to_s.upcase
     flash.now[:alert] = t("zakat.issues.date")
     render :new, formats: :html, status: :unprocessable_entity
   end
@@ -103,11 +119,20 @@ class ZakatReviewsController < ApplicationController
     end
 
     def reuse_evidence(prior, same_date:)
-      excluded = %w[confirmed fifo_confirmed calendar_confirmed cash_pool_complete metal_quote gold_grams gold_recent silver_grams silver_recent]
+      excluded = %w[confirmed fifo_confirmed calendar_confirmed cash_pool_complete metal_quote historical_fx quote_issue
+        gold_grams gold_recent silver_grams silver_recent gold_price silver_price]
       unless same_date && prior.currency == Current.family.currency
-        excluded += %w[gold_price silver_price quote_source historical_prices historical_assets historical_ceiling historical_start historical_end historical_source]
+        excluded += %w[quote_market quote_date quote_currency quote_unit gold_purity silver_purity quote_confirmed quote_normalized
+          quote_source historical_market historical_currency historical_prices historical_assets historical_ceiling historical_start
+          historical_end historical_source historical_local_confirmed]
       end
+      excluded += %w[historical_prices historical_ceiling quote_confirmed quote_market quote_date] unless prior.local_pricing?
       @answers = prior.answers.except(*excluded).deep_dup
+      if same_date && prior.local_pricing? && prior.currency == Current.family.currency
+        prior.answers.dig("metal_quote", "records")&.each do |metal, record|
+          @answers["#{metal}_price"] = record["amount"] if record["type"] == "manual"
+        end
+      end
       @legacy_metals = prior.answers.values_at("gold_grams", "silver_grams").any? { |weight| weight.to_d.positive? }
       accessible = @accounts.map(&:id).to_set
       @answers.fetch("accounts", {}).keep_if { |id, _| accessible.include?(id) }.each_value do |input|
@@ -115,7 +140,6 @@ class ZakatReviewsController < ApplicationController
         input.delete("value_confirmed") unless same_date
       end
       Array(@answers["metal_lots"]).reject! { |lot| lot["account_id"].present? && !accessible.include?(lot["account_id"]) }
-      prior.answers.dig("metal_quote", "metals")&.each { |metal| @answers.delete("#{metal}_price") }
       @date = prior.assessment_date if same_date
     end
 end

@@ -12,10 +12,6 @@ class ZakatReviewsTest < ApplicationSystemTestCase
     account.entries.create!(date: opening + 1, name: "Old savings", amount: -12_000, currency: "USD", entryable: Transaction.new)
     account.entries.create!(date: date - 2, name: "Gift", amount: -3_000, currency: "USD", entryable: Transaction.new)
     account.balances.create!(date: date, currency: "USD", balance: 15_000, start_cash_balance: 15_000)
-    (opening...date).each do |day|
-      ExchangeRate.find_or_create_by!(from_currency: "XAU", to_currency: "USD", date: day) { |rate| rate.rate = "3110.34768" }
-    end
-
     sign_in user
     visit reports_path
     click_link I18n.t("zakat.title", locale: :en)
@@ -23,8 +19,19 @@ class ZakatReviewsTest < ApplicationSystemTestCase
     click_link I18n.t("zakat.start", locale: :en)
     assert_current_path new_zakat_review_path, wait: 45
     find("input[name=assessment_date]").set(date)
+    find("select[name='review[market]'] option[value=PS]").select_option
     find("input[name='review[gold_price]']").set(100)
+    find("input[name='review[quote_date]']").set(date)
+    find("select[name='review[quote_currency]'] option[value=USD]").select_option
     find("input[name='review[quote_source]']").set("Dated quote")
+    find("input[role=switch][name='review[quote_confirmed]']").check
+    find("summary", text: I18n.t("zakat.workspace.evidence", locale: :en)).click
+    find("select[name='review[historical_market]'] option[value=PS]").select_option
+    find("input[name='review[historical_source]']").set("Local dealer notices")
+    find("input[name='review[historical_ceiling]']").set(100)
+    find("input[name='review[historical_start]']").set(opening)
+    find("input[name='review[historical_end]']").set(date)
+    find("input[role=switch][name='review[historical_local_confirmed]']").check
     find("summary", text: "Hawl savings").click
     find("select[name='accounts[#{account.id}][kind]']").find("option[value=cash]").select_option
     click_button I18n.t("zakat.hawl.analyze", locale: :en)
@@ -39,7 +46,7 @@ class ZakatReviewsTest < ApplicationSystemTestCase
     end
     find("input[type=checkbox][name='review[confirmed]']").check
     click_button I18n.t("zakat.calculate", locale: :en)
-    assert_selector "h2", text: I18n.t("zakat.total", locale: :en), wait: 45
+    assert_selector "h2", text: I18n.t("zakat.coverage.subtotal", locale: :en), wait: 45
     review = ZakatReview.find_by!(user: user)
     assert_equal 300, review.snapshot.fetch("total").to_d
 
