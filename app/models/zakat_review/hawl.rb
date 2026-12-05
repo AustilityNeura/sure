@@ -12,13 +12,14 @@ class ZakatReview::Hawl
   Transfer = Struct.new(:debit, :credit)
   Wallet = Struct.new(:start_on, :raw, :owned, :lots, :initialized, :last_activity, keyword_init: true)
 
-  attr_reader :rows, :issues, :nisab_status, :fifo_used, :revision, :verified_since, :references
+  attr_reader :rows, :issues, :nisab_status, :fifo_used, :revision, :verified_since, :references, :transfer_review_entries
 
   def initialize(date:, currency:, accounts:, events:, pairs:, rates:, evidence:, gold_price:, other_value:, metal_lots: nil)
     @date, @currency, @accounts = date, currency, accounts
     @rates, @evidence, @gold_price, @other_value = rates, evidence, gold_price, other_value
     @metal_lots = metal_lots
     @issues, @rows, @transit, @early_credits, @references = [], {}, {}, {}, {}
+    @transfer_review_entries = []
     @events = events
     @wallets = accounts.transform_values do |account|
       opening = [ account.opening_on, account.balances.keys.min ].compact.min
@@ -52,7 +53,7 @@ class ZakatReview::Hawl
         wallet = @wallets.fetch(id)
         entries = by_account.fetch(id, []).select { |entry| entry.date <= @date && wallet.start_on && entry.date > wallet.start_on }
           .reject { |entry| entry.kind == :valuation || (@pairs.key?(entry.id) && @pairs[entry.id].nil?) }.index_by(&:id)
-        @references[id] = entries.values.reverse.first(20)
+        @references[id] = entries.values.reverse
         @issues |= [ :balance ] if wallet.start_on && by_account.fetch(id, []).any? { |entry| entry.date < wallet.start_on && entry.kind != :valuation }
         @acquisition_dates.merge!(@evidence.acquisition_dates(id, entries))
         @spending_sources.merge!(@evidence.spending_sources(id, entries))
@@ -140,7 +141,7 @@ class ZakatReview::Hawl
       if (pair = @pairs[entry.id])
         apply_transfer(pair, entry, account, wallet)
       elsif entry.kind == :transfer || @pairs.key?(entry.id)
-        @issues |= [ :transfer ]
+        mark_transfer_for_review(entry)
         apply_cash(entry, account, wallet, previous, unknown: true)
       else
         apply_cash(entry, account, wallet, previous, unknown: %i[refund trade_proceeds].include?(entry.kind))
@@ -181,7 +182,7 @@ class ZakatReview::Hawl
         amount = debit.amount * account.share
         pieces = consume(wallet, amount, entry.id)
         if amount - pieces.sum(&:remaining) > TOLERANCE
-          @issues |= [ :transfer ]
+          mark_transfer_for_review(entry)
           pieces << Lot.new(original_amount: amount, original_currency: account.currency,
             remaining: amount - pieces.sum(&:remaining), provenance: :unknown)
         end
@@ -193,11 +194,16 @@ class ZakatReview::Hawl
         end
       elsif credit.date > debit.date
         transit = @transit.delete(credit.id)
-        return @issues |= [ :transfer ] unless transit
+        return mark_transfer_for_review(entry) unless transit
         receive_transfer(pair, transit.last)
       elsif credit.date < debit.date
         @early_credits[credit.account_id] = @early_credits.fetch(credit.account_id, ZERO) - credit.amount
       end
+    end
+
+    def mark_transfer_for_review(entry)
+      @issues |= [ :transfer ]
+      @transfer_review_entries << entry
     end
 
     def receive_transfer(pair, pieces)

@@ -1,0 +1,93 @@
+<%# locals: (form:, selections:) %>
+<%= render "journey_step", key: "review", title: t("zakat.journey.review.title"), phase: t("zakat.journey.review.phase"),
+  icon_name: "list-checks", hint: t("zakat.journey.review.hint") do %>
+  <% if @report&.complete? || @report&.verified_subtotal? %>
+    <div data-zakat-wizard-target="estimate">
+      <%= render "summary", report: @report, changed: @needs_confirmation, preview: true %>
+    </div>
+  <% end %>
+  <dl class="divide-y divide-subdued rounded-lg bg-surface-inset px-4" hidden data-zakat-wizard-target="recap">
+    <div class="flex flex-wrap items-center justify-between gap-2 py-2">
+      <dt class="font-medium"><%= t("zakat.journey.date.phase") %></dt>
+      <dd class="flex flex-wrap items-center gap-2">
+        <bdi class="text-sm text-secondary" data-zakat-wizard-target="dateRecap"></bdi>
+        <%= render DS::Button.new(text: t("zakat.journey.edit"), variant: :ghost, size: :sm, data: { action: "zakat-wizard#jump", step: "date" }) %>
+      </dd>
+    </div>
+    <div class="flex flex-wrap items-start justify-between gap-2 py-2">
+      <dt class="pt-1 font-medium"><%= t("zakat.journey.assets.phase") %></dt>
+      <dd class="flex min-w-0 flex-wrap items-start gap-2">
+        <ul class="min-w-0 text-sm">
+          <% @accounts.each do |account| %>
+            <%= render "journey_recap_item", key: "account-#{account.id}", name: account.name %>
+          <% end %>
+          <%= render "journey_recap_item", key: "metals", name: t("zakat.metals") %>
+        </ul>
+        <%= render DS::Button.new(text: t("zakat.journey.change_assets"), variant: :ghost, size: :sm, data: { action: "zakat-wizard#jump", step: "assets" }) %>
+      </dd>
+    </div>
+  </dl>
+
+  <% if @report %>
+    <div class="space-y-4" data-zakat-wizard-target="analysis">
+      <% if @report.issues.any? %>
+        <%= render DS::Alert.new(title: t("zakat.workspace.needs_review"), variant: :warning) do %>
+          <ul class="divide-y divide-subdued">
+            <% @report.issues.each do |key, name| %>
+              <% step = zakat_issue_step(key, name, @accounts, selections) %>
+              <li class="flex flex-wrap items-center justify-between gap-1 py-2">
+                <span><%= t("zakat.issues.#{key}", account: name) %></span>
+                <% if key == :hawl_fifo %>
+                  <%= render DS::Link.new(text: t("zakat.journey.check"), href: "#review_fifo_confirmed", variant: :ghost, size: :sm) %>
+                <% elsif step != "review" %>
+                  <%= render DS::Button.new(text: t("zakat.journey.check"), variant: :ghost, size: :sm,
+                    data: { action: "zakat-wizard#jump", step: step }) %>
+                <% end %>
+              </li>
+            <% end %>
+          </ul>
+        <% end %>
+      <% end %>
+      <% if @needs_confirmation && @report.issues.empty? %>
+        <%= render DS::Alert.new(variant: :warning, message: t("zakat.hawl.reconfirm")) %>
+      <% end %>
+      <% if (quote = @report.review.answers["metal_quote"]) && quote != @metal_quote %>
+        <%= render (@report.review.local_pricing? ? "local_prices" : "international_prices"), quote: quote %>
+      <% end %>
+      <%= render "hawl", report: @report %>
+      <%= render "coverage", report: @report %>
+    </div>
+  <% end %>
+
+  <% history_accounts = @accounts.select { |account| zakat_history_available?(account, selections.fetch(account.id, {}), @report&.hawl) } %>
+  <% if history_accounts.any? %>
+    <div class="space-y-2 border-t border-primary pt-3">
+      <p class="font-medium"><%= t("zakat.journey.history.title") %></p>
+      <p class="text-sm text-secondary"><%= t("zakat.journey.history.review_hint") %></p>
+      <% history_accounts.each do |account| %>
+        <%= render DS::Button.new(text: account.name, variant: :outline, size: :sm, icon: "list-checks",
+          data: { action: "zakat-wizard#jump", step: "history-#{account.id}", zakat_history_account: "account-#{account.id}" }) %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <p class="text-sm text-secondary" hidden role="status" data-zakat-wizard-target="stale"><%= t("zakat.journey.review.stale") %></p>
+  <div class="space-y-3 border-t border-primary pt-4">
+    <% if @report&.hawl&.fifo_used %>
+      <%= render "journey_checkbox", form: form, field: :fifo_confirmed, checked: @answers["fifo_confirmed"] == "1",
+        label: t("zakat.hawl.fifo_confirmed") %>
+    <% end %>
+    <div data-zakat-wizard-target="confirmation">
+      <%= render "journey_checkbox", form: form, field: :confirmed, checked: false, label: t("zakat.workspace.confirm_short"),
+        options: { aria: { describedby: "zakat-attestation-details" }, data: { zakat_wizard_target: "attestation" } } %>
+    </div>
+    <%= render DS::Disclosure.new(variant: :inline) do |disclosure| %>
+      <% disclosure.with_summary_content do %>
+        <span class="text-sm text-secondary underline"><%= t("zakat.workspace.confirm_details") %></span>
+      <% end %>
+      <p id="zakat-attestation-details" class="text-sm text-secondary"><%= t("zakat.confirm") %></p>
+    <% end %>
+  </div>
+  <%= render DS::Button.new(text: t("zakat.journey.evidence.title"), variant: :ghost, size: :sm, icon: "file-search",
+    class: "self-start", data: { action: "zakat-wizard#jump", step: "evidence" }) %>
+<% end %>

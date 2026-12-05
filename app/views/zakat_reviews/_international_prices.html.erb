@@ -1,0 +1,21 @@
+<%# locals: (quote:) %>
+<div class="space-y-2 rounded-lg border border-primary bg-surface-inset p-3" data-zakat-international-prices>
+  <div class="flex flex-wrap items-center justify-between gap-1">
+    <h2 class="flex items-center gap-2 text-sm font-semibold text-primary"><%= icon "coins", size: "sm" %><%= t("zakat.prices.international") %></h2>
+    <time class="text-xs text-secondary" datetime="<%= quote.fetch("date") %>"><%= l(Date.iso8601(quote.fetch("date"))) %></time>
+  </div>
+  <dl class="flex flex-wrap justify-between gap-3 text-sm">
+    <% quote.fetch("records").each do |metal, row| %>
+      <div>
+        <dt class="text-xs text-secondary"><%= t("zakat.journey.#{metal}_price") %></dt>
+        <dd class="font-semibold tabular-nums"><bdi dir="ltr"><%= zakat_money(row.fetch("report_per_gram"), quote.fetch("currency")) %></bdi></dd>
+        <dd class="text-xs text-secondary">
+          <%= row["source_url"] ? link_to(row.fetch("source"), row.fetch("source_url"), class: "underline", target: "_blank", rel: "noopener noreferrer") : row.fetch("source") %>
+          <% if row["quoted_at"] %>
+            · <time datetime="<%= row.fetch("quoted_at") %>"><%= l(Time.iso8601(row.fetch("quoted_at")).in_time_zone, format: :short) %></time>
+          <% end %>
+        </dd>
+      </div>
+    <% end %>
+  </dl>
+</div>

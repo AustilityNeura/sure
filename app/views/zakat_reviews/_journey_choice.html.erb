@@ -1,0 +1,10 @@
+<%# locals: (key:, name:, detail:, icon_name:, selected:) %>
+<label class="relative flex min-w-0 cursor-pointer items-center gap-3 rounded-lg border border-primary bg-container p-3 has-[:checked]:border-secondary has-[:checked]:bg-surface-inset">
+  <%= icon icon_name, size: "sm", class: "shrink-0" %>
+  <span class="min-w-0 grow wrap-anywhere text-sm font-medium text-primary"><bdi><%= name %></bdi>
+    <% if detail %><bdi class="ms-1 text-xs font-normal text-secondary"><%= detail %></bdi><% end %>
+  </span>
+  <%= check_box_tag "pick_#{key}", "1", selected, name: nil, class: "peer absolute inset-0 m-0 size-full cursor-pointer opacity-0",
+    data: { zakat_wizard_target: "choice", choice: key, label: name } %>
+  <%= render "journey_checkmark" %>
+</label>

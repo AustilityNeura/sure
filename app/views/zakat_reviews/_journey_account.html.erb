@@ -1,0 +1,11 @@
+<%# locals: (account:, input:) %>
+<% property = account.accountable_type == "Property" %>
+<%= render "journey_step", key: "account-#{account.id}", title: account.name, subtitle: account.currency,
+  phase: t("zakat.journey.assets.phase"), icon_name: property ? "house" : "landmark", optional: true,
+  hint: t(property ? "zakat.journey.property_hint" : "zakat.journey.account_hint") do %>
+  <fieldset data-zakat-wizard-fields class="space-y-4">
+    <%= fields_for "accounts[#{account.id}]", nil, builder: StyledFormBuilder do |line| %>
+      <%= render "account_fields", line: line, account: account, input: input %>
+    <% end %>
+  </fieldset>
+<% end %>

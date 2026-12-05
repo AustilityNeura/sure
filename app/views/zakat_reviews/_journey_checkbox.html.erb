@@ -1,0 +1,6 @@
+<%# locals: (form:, field:, label:, checked:, options: {}) %>
+<label class="relative flex cursor-pointer items-start gap-2 text-sm">
+  <%= form.check_box field, checked: checked, class: "peer absolute start-0 top-0 size-4 cursor-pointer opacity-0", **options %>
+  <%= render "journey_checkmark" %>
+  <span><%= label %></span>
+</label>

@@ -7,6 +7,7 @@
         <% unless disabled? %>
           <%= form.hidden_field method,
               value: @selected_value,
+              **(options[:html_options] || {}).slice(:name),
               data: {
                 "form-dropdown-target": "input",
                 "auto-submit-target": "auto",
@@ -47,7 +48,7 @@
       <div class="flex items-center bg-container rounded-lg mb-1 focus-ring-within transition-shadow">
         <%= render DS::SearchInput.new(
           variant: :embedded,
-          placeholder: t("helpers.select.search_placeholder"),
+          placeholder: options[:search_placeholder] || t("helpers.select.search_placeholder"),
           data: {
             list_filter_target: "input",
             action: "input->list-filter#filter input->select#syncTabindex"

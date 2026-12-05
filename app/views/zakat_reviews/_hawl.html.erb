@@ -19,7 +19,7 @@
                   unknown: "[&::-webkit-meter-optimum-value]:bg-warning [&::-moz-meter-bar]:bg-warning"
                 }.fetch(status) %>
                 <meter value="<%= amount.to_f %>" max="<%= totals[:owned].to_f %>"
-                  class="<%= class_names("mt-2 block w-full", meter_color) %>" aria-labelledby="hawl-total-<%= status %>"></meter>
+                  class="<%= class_names("mt-2 block w-full [&::-webkit-meter-optimum-value]:bg-none", meter_color) %>" aria-labelledby="hawl-total-<%= status %>"></meter>
               <% end %>
             </dd>
           </div>

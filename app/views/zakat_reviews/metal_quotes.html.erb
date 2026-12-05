@@ -1,7 +1,10 @@
 <%= turbo_frame_tag "zakat_metal_prices" do %>
   <% if @quote %>
     <%= hidden_field_tag "review[metal_quote]", ZakatReview::MetalQuote.sign(@quote), id: nil %>
-    <%= render "local_prices", quote: @quote %>
+    <%= render (@local ? "local_prices" : "international_prices"), quote: @quote %>
+  <% elsif !@local %>
+    <p class="rounded-lg bg-surface-inset p-3 text-sm text-secondary"><%= t("zakat.prices.international_unavailable") %></p>
+    <%= link_to t("zakat.prices.refresh"), metal_quotes_zakat_reviews_path(locale: locale_from_param, date: @date.iso8601), class: "text-xs text-secondary underline" %>
   <% else %>
     <%= render DS::Alert.new(variant: :warning, message: t("zakat.local_prices.status.#{@local.status}")) %>
     <% @local.previous.to_a.each do |row| %>
@@ -15,7 +18,7 @@
       </p>
     <% end %>
   <% end %>
-  <% if @quote && !@quote.dig("records", "silver") %>
+  <% if @local && @quote && !@quote.dig("records", "silver") %>
     <p class="mt-2 text-sm text-secondary"><%= t("zakat.local_prices.silver_manual") %></p>
   <% end %>
   <% if @indicative %>

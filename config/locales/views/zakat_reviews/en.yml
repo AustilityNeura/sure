@@ -2,12 +2,125 @@
   "en": {
     "zakat": {
       "title": "Zakat",
-      "start": "New review",
+      "accounts_nav": "Accounts",
+      "journey": {
+        "progress": "Review progress",
+        "stages": {
+          "data": "Data",
+          "review": "Review",
+          "result": "Result"
+        },
+        "first_step": "First step",
+        "back": "Back",
+        "next": "Next",
+        "choose": "Choose an option",
+        "check": "Check this",
+        "edit": "Edit",
+        "edit_asset": "Edit %{asset}",
+        "change_assets": "Change selection",
+        "currency": "Report currency",
+        "currency_search": "Search currency codes",
+        "currency_error": "Choose a valid report currency.",
+        "gold_price": "24k gold per gram",
+        "silver_price": "Fine silver per gram",
+        "pick_date": "Choose an assessment date up to today.",
+        "pick_asset": "Choose at least one account, property or metal.",
+        "pick_kind": "Choose how you used this asset.",
+        "analysis_error": "Check the estimate and confirm the details before saving.",
+        "property_hint": "How did you use this property on the assessment date?",
+        "account_hint": "Tell us how you used this account and how much was yours.",
+        "open_ledger": "Open account history",
+        "open_transaction": "Open transaction",
+        "transfer_question": "Was this money moved between accounts you own?",
+        "daily_records": "Add individual dates and amounts",
+        "dated_gold": "Past gold prices",
+        "dated_assets": "Past gold and trade asset values",
+        "record_date": "Date",
+        "record_amount": "Amount",
+        "add_record": "Add or update date",
+        "records_count": "%{total} dates entered",
+        "edit_records": "View or edit %{title}",
+        "history": {
+          "title": "Review account activity",
+          "hint": "Add a correction if the statement date doesn’t tell the whole story.",
+          "review_hint": "You can correct dates or explain where a payment came from.",
+          "balance_on": "Starting balance on %{date}",
+          "opening_option": "%{date} · %{amount} %{currency}",
+          "movement_unavailable": "Movement no longer available",
+          "missing_fields": "Fill in the fields above, then select Add.",
+          "opening_remove": "The spending allocations linked to this entry were also removed.",
+          "no_movements": "There are no eligible movements for this correction.",
+          "add": "Add correction",
+          "remove": "Remove",
+          "source": "Which funds paid for it?",
+          "search": "Search account activity",
+          "opening_lots": {
+            "title": "When did you first get the money already in the account?",
+            "hint": "Break the starting balance into amounts whose dates you know. You can add more than one.",
+            "date": "When you got it",
+            "amount": "Amount from the starting balance"
+          },
+          "acquisition_dates": {
+            "title": "Did you own a deposit before it showed up here?",
+            "hint": "Choose the deposit and enter the date when the money first became yours.",
+            "movement": "Deposit to correct",
+            "date": "When the money became yours"
+          },
+          "spending_sources": {
+            "title": "Do you know where a payment came from?",
+            "hint": "Choose the payment and the money that covered it. Enter the amount spent from your share.",
+            "movement": "Payment to review",
+            "amount": "Amount paid from your share"
+          },
+          "income_treatments": {
+            "title": "What kind of money came in?",
+            "hint": "Choose the deposit and how it should be treated. For returned principal, also add its original ownership date.",
+            "movement": "Deposit",
+            "treatment": "Type of receipt"
+          }
+        },
+        "date": {
+          "title": "When do you want to calculate Zakat?",
+          "phase": "Date and currency",
+          "label": "Zakat calculation date",
+          "hint": "We’ll use this date to review your balances and show the available reference price per gram."
+        },
+        "assets": {
+          "title": "What did you own?",
+          "phase": "Assets",
+          "hint": "Choose what you want to include. We’ll ask about each item you select."
+        },
+        "gold": {
+          "title": "How much gold did you own?",
+          "hint": "Enter the fine gold weight and any portion that hasn’t completed its hawl."
+        },
+        "silver": {
+          "title": "How much silver did you own?",
+          "hint": "Enter the fine silver weight and any portion that hasn’t completed its hawl."
+        },
+        "evidence": {
+          "title": "Add missing dates or prices",
+          "phase": "Extra records",
+          "hint": "Add only the dated records you can verify. Use your account history to check unusual deposits or transfers."
+        },
+        "review": {
+          "title": "Does this look right?",
+          "phase": "Review",
+          "hint": "Check the items below and see your estimate.",
+          "analyze": "Check my estimate",
+          "loading": "Checking…",
+          "saving": "Saving…",
+          "stale": "Your answers changed. Check the estimate again."
+        }
+      },
+      "start": "New estimate",
       "result_title": "Zakat result",
       "result_unavailable": "Estimate unavailable",
-      "saved_reviews": "Saved reviews",
+      "saved_reviews": "Saved estimates",
       "saved_on": "Saved on",
       "workspace": {
+        "title": "Zakat estimate",
+        "overview": "Overview",
         "date_prices": "Date and prices",
         "assets": "Accounts and metals",
         "asset_help": "What should I include?",
@@ -62,7 +175,14 @@
       "silver_recent": "Silver without a completed hawl (g)",
       "silver_price": "Fine silver per gram (%{currency})",
       "prices": {
-        "title": "Metal prices",
+        "international": "Prices used in the estimate",
+        "international_unavailable": "No automatic price is available for this date. You can enter a dated price if you have one.",
+        "manual_override": "Enter the price per gram of pure metal in %{currency} for the assessment date. Leave any price you want Sure to look up blank.",
+        "international_history": "Sure uses available dated gold prices for the hawl review. Add records here only if dates or prices are missing, in %{currency}.",
+        "title": "Reference price available",
+        "reference_gold": "Pure gold per gram",
+        "reference_silver": "Fine silver per gram",
+        "live": "Live",
         "per_gram": "Buying price per gram",
         "details": "Quote details",
         "basis": "Indicative wholesale buying prices per gram.",
@@ -103,7 +223,7 @@
         "brokerage_hawl": "Enter the portion of your cash share in %{account} without a completed hawl, or enter zero if there was none.",
         "purpose": "Choose a supported purpose or review the treatment of %{account}.",
         "quote": "Enter the source of the dated metal quote.",
-        "gold_quote": "A gold price is required. Refresh today’s prices or enter the dealer’s buying price for your assessment date.",
+        "gold_quote": "No gold price was available for the assessment date. Refresh the price or enter a dated price.",
         "silver_quote": "A silver price is required when you include silver. Refresh today’s prices or enter the dealer’s buying price for your assessment date.",
         "sync": "Balances for %{account} are updating or the last update failed. Reopen the report after sync.",
         "balance": "Check the closing balance for %{account} on this date.",
@@ -113,7 +233,7 @@
         "date": "Choose a valid assessment date up to today.",
         "transfer": "A transfer between selected accounts straddles this date. Review its match, currency and ownership shares before relying on a total.",
         "empty": "Select an account or property, or enter the metal weight to assess.",
-        "hawl_evidence": "Check the dates, source, entry references and amounts in the Hawl evidence. Opening allocations must fit the opening balance and spending allocations must fit the available funds.",
+        "hawl_evidence": "Check the dates and amounts you entered. Make sure they add up and include a source for any historical prices.",
         "hawl_balance": "A selected cash account is missing a reliable opening or closing balance. Check the ledger and let the account sync before reviewing again.",
         "hawl_ownership": "The ownership share of %{account} changed during this period. Establish the acquisition dates for each share before relying on a total.",
         "hawl_exchange": "A dated exchange rate is missing for part of your savings. The combined amounts are unavailable.",
@@ -121,7 +241,7 @@
         "hawl_reconciliation": "The ledger does not explain one or more observed balances. Check opening balances, imported entries and reconciliation adjustments.",
         "hawl_transfer": "A transfer could not be traced between the selected accounts. Check both posted legs, the ownership shares and any exchange rate or fee.",
         "hawl_fifo": "Some spending could have come from lots of different ages. Confirm the oldest-first allocation or enter the source of the funds.",
-        "hawl_hawl_unknown": "Some savings cannot be classified. Check their acquisition dates and whether historical balances, gold prices, exchange rates or the calendar boundary are missing."
+        "hawl_hawl_unknown": "We couldn’t tell when you first owned part of your savings. Review account activity and add any missing dates or prices."
       },
       "hawl": {
         "title": "Hawl details",
@@ -157,9 +277,22 @@
         "dates": "Verified Hawl start %{start} · expected anniversary %{maturity} · %{progress}% elapsed",
         "transferred": "The transfer kept the original acquisition date.",
         "in_transit": "Counted with the originating account while in transit.",
-        "nisab": { "above": "The reviewed pool meets Nisab on the assessment date.", "below": "The reviewed pool is below Nisab on the assessment date.", "unverified": "Nisab could not be verified on the assessment date." },
-        "status": { "owned": "Total owned savings", "mature": "Completed Hawl", "pending": "Pending Hawl", "unknown": "Unresolved Hawl" },
-        "provenance": { "ledger": "From the ledger posting date", "confirmed": "Acquisition date supplied by you", "unknown": "Acquisition history unresolved" }
+        "nisab": {
+          "above": "The reviewed pool meets Nisab on the assessment date.",
+          "below": "The reviewed pool is below Nisab on the assessment date.",
+          "unverified": "Nisab could not be verified on the assessment date."
+        },
+        "status": {
+          "owned": "Total owned savings",
+          "mature": "Completed Hawl",
+          "pending": "Pending Hawl",
+          "unknown": "Unresolved Hawl"
+        },
+        "provenance": {
+          "ledger": "From the ledger posting date",
+          "confirmed": "Acquisition date supplied by you",
+          "unknown": "Acquisition history unresolved"
+        }
       },
       "rules_text": {
         "cash": "Cash and independent new savings have their respective lunar years. Apply 2.5% to the mature portion upon reaching nisab.",

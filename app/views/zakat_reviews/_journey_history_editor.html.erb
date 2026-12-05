@@ -1,0 +1,55 @@
+<%# locals: (line:, field:, value:, open:, currency: nil, date_limit: nil, movement_options: nil, source_options: nil, treatment_options: nil) %>
+<%= render DS::Disclosure.new(title: t("zakat.journey.history.#{field}.title"), align: :left, open: open,
+  data: { history_editor: field }, body_class: "space-y-3 p-3") do %>
+  <p class="text-sm text-secondary"><%= t("zakat.journey.history.#{field}.hint") %></p>
+  <%= line.hidden_field field, value: value, data: { history_input: true } %>
+  <ul class="divide-y divide-primary text-sm" aria-live="polite" data-history-list></ul>
+  <% if movement_options.nil? || movement_options.any? %>
+    <% if movement_options.present? %>
+      <%= render DS::Select.new(form: line, method: "#{field}_movement", items: movement_options, scoped_ids: true, searchable: true,
+        label: t("zakat.journey.history.#{field}.movement"), placeholder: t("zakat.journey.choose"), search_placeholder: t("zakat.journey.history.search"),
+        html_options: { name: "", data: { history_movement: true, zakat_history_draft: true,
+          action: "change->zakat-history#limitDate" } }) %>
+    <% end %>
+    <% if source_options %>
+      <%= render DS::Select.new(form: line, method: :spending_source_choice, items: source_options, scoped_ids: true, searchable: true,
+        label: t("zakat.journey.history.source"), placeholder: t("zakat.journey.choose"), search_placeholder: t("zakat.journey.history.search"),
+        html_options: { name: "", data: { history_source: true, zakat_history_draft: true, placeholder: t("zakat.journey.choose") } }) %>
+      <template data-history-source-template>
+        <div class="filterable-item flex cursor-pointer items-center rounded-lg px-3 py-2 text-sm text-primary hover:bg-container-inset-hover"
+          role="option" tabindex="-1" aria-selected="false" data-select-target="option" data-action="click->select#select" data-history-opening-option></div>
+      </template>
+    <% end %>
+    <% if treatment_options %>
+      <%= render DS::Select.new(form: line, method: :income_treatment, items: treatment_options, scoped_ids: true,
+        label: t("zakat.journey.history.income_treatments.treatment"), placeholder: t("zakat.journey.choose"),
+        html_options: { name: "", data: { history_source: true, zakat_history_draft: true } }) %>
+    <% end %>
+    <div class="grid gap-3 sm:grid-cols-2">
+      <% if date_limit %>
+        <label class="space-y-1 text-sm">
+          <span class="block text-secondary"><%= t("zakat.journey.history.#{field}.date") %></span>
+          <%= tag.input type: "date", min: "1900-01-01", max: date_limit.iso8601,
+            class: "w-full min-w-0 rounded-lg border border-primary bg-container text-sm text-primary focus-ring", data: { history_date: true } %>
+        </label>
+      <% end %>
+      <% if currency %>
+        <label class="space-y-1 text-sm">
+          <span class="block text-secondary"><%= t("zakat.journey.history.#{field}.amount") %> <bdi><%= currency %></bdi></span>
+          <%= tag.input type: "number", min: "0.00000001", step: "any",
+            class: "w-full min-w-0 rounded-lg border border-primary bg-container text-sm text-primary focus-ring", data: { history_amount: true } %>
+        </label>
+      <% end %>
+    </div>
+    <%= render DS::Button.new(text: t("zakat.journey.history.add"), variant: :outline, size: :sm, icon: "plus", data: { action: "zakat-history#add" }) %>
+  <% else %>
+    <p class="text-sm text-secondary"><%= t("zakat.journey.history.no_movements") %></p>
+  <% end %>
+  <p class="text-sm text-destructive" role="status" data-history-error></p>
+  <template data-history-row>
+    <li class="flex items-center justify-between gap-2 py-2">
+      <bdi class="min-w-0 wrap-anywhere privacy-sensitive" data-history-row-label></bdi>
+      <%= render DS::Button.new(text: t("zakat.journey.history.remove"), variant: :ghost, size: :sm, data: { action: "zakat-history#remove" }) %>
+    </li>
+  </template>
+<% end %>
