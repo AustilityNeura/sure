@@ -21,12 +21,30 @@ class ZakatReviewsControllerTest < ActionDispatch::IntegrationTest
       accounts: { @account.id => { kind: "cash", share: "100" } } }
   end
 
+  test "shows a separate Zakat navigation entry only with preview access" do
+    get reports_path
+    assert_response :success
+    assert_select "nav a[href=?]", zakat_reviews_path, text: I18n.t("zakat.title")
+    assert_select "main a[href=?]", zakat_reviews_path, count: 0
+    assert_select "[data-app-layout-target='leftSidebar']:not([inert])"
+
+    @user.update!(preferences: @user.preferences.merge("preview_features_enabled" => false))
+    get reports_path
+    assert_response :success
+    assert_select "a[href=?]", zakat_reviews_path, count: 0
+
+    get zakat_reviews_path
+    assert_redirected_to root_path
+  end
+
   test "saves a dated review, then reports a correction without changing the saved total" do
     get new_zakat_review_path
     assert_response :success
     assert_select "#zakat-review-heading"
-    assert_select "[data-app-layout-target='leftSidebar']", count: 0
-    assert_select "[data-app-layout-target='rightSidebar']", count: 0
+    assert_select "[data-app-layout-target='leftSidebar'][inert]"
+    assert_select "[data-app-layout-persist-sidebar-toggles-value='false']"
+    assert_select "[data-app-layout-target='mobileSidebar']"
+    assert_select "nav a[aria-current=page][href=?]", zakat_reviews_path
     assert_select "input[name=?][data-zakat-kind]", "accounts[#{@account.id}][kind]"
     assert_select "input[name=?]", "accounts[#{@account.id}][recent]", count: 0
     analyze

@@ -1,19 +1,14 @@
-<% content_for :focused_workspace, true %>
 <% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
-<% content_for :workspace_navigation do %>
-  <%= render "zakat_reviews/navigation" %>
+<% content_for :collapse_sidebars, true %>
+<% content_for :breadcrumbs do %>
+  <% trail = [[t("zakat.title"), zakat_reviews_path(locale: locale_from_param)]] %>
+  <% unless action_name == "index" %>
+    <% trail << [t(action_name == "show" ? "zakat.result_title" : "zakat.start"), nil] %>
+  <% end %>
+  <%= render "layouts/shared/breadcrumbs", breadcrumbs: trail %>
 <% end %>
-<% content_for :workspace_toolbar do %>
-  <header class="sticky top-0 z-20 -mx-3 mb-6 flex min-h-12 flex-wrap items-center justify-between gap-2 border-b border-primary bg-surface px-3 py-2 lg:-mx-10 lg:mb-9 lg:min-h-16 lg:px-8">
-    <nav class="flex flex-wrap items-center gap-1 text-xs text-secondary sm:text-sm" aria-label="<%= t("breadcrumbs.reports") %>">
-      <%= link_to t("breadcrumbs.reports"), reports_path, class: "rounded-sm hover:text-primary focus-ring" %>
-      <span aria-hidden="true">/</span>
-      <%= link_to t("zakat.title"), zakat_reviews_path(locale: locale_from_param), class: "rounded-sm hover:text-primary focus-ring" %>
-      <% unless action_name == "index" %>
-        <span aria-hidden="true">/</span>
-        <span aria-current="page"><%= t(action_name == "show" ? "zakat.result_title" : "zakat.start") %></span>
-      <% end %>
-    </nav>
+<% content_for :page_header do %>
+  <header class="mx-auto mb-5 flex w-full max-w-screen-2xl justify-end">
     <div class="flex flex-wrap items-center gap-1 rounded-lg bg-surface-inset p-1">
       <% unless Current.user.guest? %>
         <%= render DS::Link.new(text: t("zakat.start"), href: new_zakat_review_path(locale: locale_from_param), variant: :ghost,

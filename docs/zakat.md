@@ -1,6 +1,6 @@
 # Zakat in Sure
 
-Enable **Settings → Preferences → Preview features**, then open **Reports → Zakat**. Choose Arabic or English in the existing language selector. The report belongs to the signed-in person. A family member may see an account while owning only part of it.
+Enable **Settings → Preferences → Preview features**, then choose **Zakat** in the main navigation. Choose Arabic or English in the existing language selector. The report belongs to the signed-in person. A family member may see an account while owning only part of it.
 
 ## What the report calculates
 
@@ -47,7 +47,7 @@ Unverified crypto, restricted pensions and trusts, long-term holdings without do
 
 ## Five-minute demo
 
-1. Enable preview features, open Reports, choose Zakat, and select a historical date. Show why the price has a source and why Sure asks who owns each account.
+1. Enable preview features, choose Zakat in the main navigation, and select a historical date. Show why the price has a source and why Sure asks who owns each account.
 2. Use illustrative dated data in a test account. With a price of $100 per gram and continuous Nisab verified, enter an old $12,000 deposit, a recent $2,000 salary deposit and a recent $1,000 gift. Analyze the savings and open the lot breakdown. The estimate is $300 on $12,000 of mature savings, with $3,000 still pending.
 3. Move $4,000 between two included same-owner accounts and confirm the transfer. Once the balance history updates, the mature base remains $12,000. Enter a $1,000 expense from a mature lot, document the spending source or confirm oldest-first, and reassess. The revised estimate is $275. The original saved estimate remains available.
 4. Switch to Arabic. Open the account details on a narrow screen. Explain why a rental building contributes zero while saved rent can contribute to Zakat.

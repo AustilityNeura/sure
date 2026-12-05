@@ -1,7 +1,7 @@
 <% selections = @answers.fetch("accounts", {}) %>
 <% lots = Array(@answers["metal_lots"]) %>
 <% prices_url = metal_quotes_zakat_reviews_path(locale: locale_from_param, market: @market, date: @date.iso8601) %>
-<section id="zakat-review-form" class="mx-auto w-full min-w-0 max-w-[54.25rem] space-y-4 pb-10" data-controller="zakat-reveal">
+<section id="zakat-review-form" class="mx-auto w-full min-w-0 max-w-screen-2xl space-y-4 pb-10" data-controller="zakat-reveal">
   <%= styled_form_with url: zakat_reviews_path(locale: locale_from_param), scope: :review, skip_default_ids: false,
     data: {
       controller: "zakat-wizard zakat-quotes",
@@ -25,9 +25,9 @@
       <%= render "stage_tracker", stage: (@report&.complete? ? 3 : (@report ? 2 : 1)), interactive: true %>
     </header>
 
-    <%= render DS::Card.new(class: "border border-primary !p-0") do %>
+    <%= render DS::Card.new(class: "@container border border-primary !p-0") do %>
       <%= render "journey_step", key: "date", title: t("zakat.journey.date.title"), phase: t("zakat.journey.first_step"),
-        icon_name: "calendar", hint: t("zakat.journey.date.hint") do %>
+        icon_name: "calendar", hint: t("zakat.journey.date.hint"), split: true do %>
         <div class="min-w-0 space-y-2">
           <%= form.label :assessment_date, t("zakat.journey.date.label"), class: "block text-xs font-medium text-secondary" %>
           <%= form.date_field :assessment_date, name: "assessment_date", value: @date, label: false, max: Date.current.iso8601, required: true,
@@ -38,8 +38,8 @@
       <% end %>
 
       <%= render "journey_step", key: "assets", title: t("zakat.journey.assets.title"), phase: t("zakat.journey.assets.phase"),
-        icon_name: "wallet", hint: t("zakat.journey.assets.hint") do %>
-        <div class="grid gap-2 sm:grid-cols-2" hidden data-zakat-wizard-target="choices">
+        icon_name: "wallet", hint: t("zakat.journey.assets.hint"), split: true do %>
+        <div class="grid gap-2 @md:grid-cols-2 @7xl:grid-cols-3" hidden data-zakat-wizard-target="choices">
           <% @accounts.each do |account| %>
             <%= render "journey_choice", key: "account-#{account.id}", name: account.name, detail: account.currency,
               icon_name: account.investment? ? "chart-line" : (account.accountable_type == "Property" ? "house" : "landmark"),
@@ -84,8 +84,8 @@
       <%= render "journey_evidence", form: form, currency: Current.family.currency %>
       <%= render "journey_review", form: form, selections: selections %>
 
-      <p class="mx-5 text-sm font-medium text-destructive lg:mx-20" role="alert" hidden data-zakat-wizard-target="error"></p>
-      <div class="mx-5 mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-primary pb-5 pt-4 sm:mx-10 sm:pb-8 sm:pt-8 lg:mx-20 lg:pt-9">
+      <p class="mx-5 text-sm font-medium text-destructive @2xl:mx-10 @5xl:mx-14" role="alert" hidden data-zakat-wizard-target="error"></p>
+      <div class="mx-5 mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-primary pb-5 pt-4 @2xl:mx-10 @2xl:py-8 @5xl:mx-14">
         <%= render DS::Button.new(text: t("zakat.journey.back"), variant: :ghost, hidden: true,
           data: { action: "zakat-wizard#back", zakat_wizard_target: "back" }) %>
         <%= render DS::Button.new(text: t("zakat.journey.next"), variant: :primary, hidden: true, class: "ms-auto min-h-10 px-4",

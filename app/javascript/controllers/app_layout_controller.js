@@ -1,10 +1,12 @@
 import { Controller } from "@hotwired/stimulus";
 import { markLayoutAnimating } from "utils/layout_animating";
 
-// Connects to data-controller="dialog"
 export default class extends Controller {
   static targets = ["leftSidebar", "rightSidebar", "mobileSidebar"];
-  static values = { userId: String };
+  static values = {
+    userId: String,
+    persistSidebarToggles: { type: Boolean, default: true },
+  };
   static classes = [
     "expandedSidebar",
     "collapsedSidebar",
@@ -43,8 +45,14 @@ export default class extends Controller {
   }
 
   #toggleSidebarWidth(el, isCurrentlyOpen, side) {
-    const expandedClasses = side === "left" ? [...this.expandedSidebarClasses, "border-r"] : [...this.expandedSidebarClasses, "border-l"];
-    const collapsedClasses = side === "left" ? [...this.collapsedSidebarClasses, "border-r-0"] : [...this.collapsedSidebarClasses, "border-l-0"];
+    const expandedClasses = [
+      ...this.expandedSidebarClasses,
+      side === "left" ? "border-e" : "border-s",
+    ];
+    const collapsedClasses = [
+      ...this.collapsedSidebarClasses,
+      side === "left" ? "border-e-0" : "border-s-0",
+    ];
 
     markLayoutAnimating(el);
 
@@ -60,6 +68,8 @@ export default class extends Controller {
   }
 
   #updateUserPreference(field, value) {
+    if (!this.persistSidebarTogglesValue) return;
+
     fetch(`/users/${this.userIdValue}`, {
       method: "PATCH",
       headers: {
