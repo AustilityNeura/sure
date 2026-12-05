@@ -1,0 +1,83 @@
+user:
+  email: zakat-presentation-5fa083@example.test
+  first_name: Astra
+  locale: ar
+  currency: JOD
+
+prices:
+  gold_from: '2024-05-01'
+  gold_per_ounce: '3110.34768'
+  silver_per_ounce: '31.1034768'
+
+accounts:
+  savings:
+    name: المدخرات الشخصية / Personal savings
+    type: Depository
+    treatment: cash
+    balances:
+      '2025-04-01': 12000
+      '2025-06-01': 15000
+      '2025-06-15': 15000
+    entries:
+      - { date: '2024-05-01', name: 'الرصيد الافتتاحي / Opening balance', type: opening_anchor, amount: 0 }
+      - { date: '2024-05-02', name: 'إيداع سابق / Earlier deposit', type: transaction, amount: -12000 }
+      - { date: '2025-05-30', name: 'إيداع حديث / Recent deposit', type: transaction, amount: -3000 }
+  salary:
+    name: حساب الرواتب / Salary account
+    type: Depository
+    treatment: cash
+    balances:
+      '2025-04-01': 6000
+      '2025-06-01': 8000
+      '2025-06-15': 8000
+    entries:
+      - { date: '2024-05-01', name: 'الرصيد الافتتاحي / Opening balance', type: opening_anchor, amount: 0 }
+      - { date: '2024-05-02', name: 'إيداع سابق / Earlier deposit', type: transaction, amount: -6000 }
+      - { date: '2025-05-30', name: 'إيداع حديث / Recent deposit', type: transaction, amount: -2000 }
+  home:
+    name: منزل السكن / Primary home
+    type: Property
+    treatment: home
+    balances:
+      '2025-06-01': 95000
+      '2025-06-15': 95000
+    entries:
+      - { date: '2025-06-01', name: 'تقييم الأصل / Asset valuation', type: opening_anchor, amount: 95000 }
+  rental:
+    name: شقة مؤجّرة / Rental apartment
+    type: Property
+    treatment: rental
+    balances:
+      '2025-06-01': 75000
+      '2025-06-15': 75000
+    entries:
+      - { date: '2025-06-01', name: 'تقييم الأصل / Asset valuation', type: opening_anchor, amount: 75000 }
+  car:
+    name: سيارة شخصية / Personal car
+    type: Vehicle
+    treatment: personal
+    balances:
+      '2025-06-01': 12000
+      '2025-06-15': 12000
+    entries:
+      - { date: '2025-06-01', name: 'تقييم الأصل / Asset valuation', type: opening_anchor, amount: 12000 }
+  extra_income:
+    name: دخل إضافي / Extra income
+    type: Depository
+    treatment: cash
+    balances:
+      '2025-06-15': 4000
+    entries:
+      - { date: '2025-06-09', name: 'الرصيد الافتتاحي / Opening balance', type: opening_anchor, amount: 0 }
+      - { date: '2025-06-10', name: 'دفعة حديثة / Recent deposit', type: transaction, amount: -4000 }
+
+reports:
+  - date: '2025-04-01'
+    accounts: [savings, salary]
+    total: 0
+  - date: '2025-06-01'
+    accounts: [savings, salary, home, rental, car]
+    total: 450
+  - date: '2025-06-15'
+    accounts: [savings, salary, home, rental, car, extra_income]
+    total: 450
