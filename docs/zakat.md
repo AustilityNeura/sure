@@ -51,3 +51,17 @@ Unverified crypto, restricted pensions and trusts, long-term holdings without do
 2. Use illustrative dated data in a test account. With a price of $100 per gram and continuous Nisab verified, enter an old $12,000 deposit, a recent $2,000 salary deposit and a recent $1,000 gift. Analyze the savings and open the lot breakdown. The estimate is $300 on $12,000 of mature savings, with $3,000 still pending.
 3. Move $4,000 between two included same-owner accounts and confirm the transfer. Once the balance history updates, the mature base remains $12,000. Enter a $1,000 expense from a mature lot, document the spending source or confirm oldest-first, and reassess. The revised estimate is $275. The original saved estimate remains available.
 4. Switch to Arabic. Open the account details on a narrow screen. Explain why a rental building contributes zero while saved rent can contribute to Zakat.
+
+## Share the Astra presentation dataset
+
+On a teammate's configured Sure development instance, import [the Astra dataset](../db/seeds/zakat_demo.yml) into a local demo database. It creates a user with Zakat preview enabled, six bilingual accounts and assets owned by Astra, and three saved reports. The dataset includes illustrative ledger values and metal prices so the historical reports can be opened without a live quote provider.
+
+Set `ZAKAT_DEMO_PASSWORD` to a local password of at least eight characters for the first import. Run the import from the repository root.
+
+```sh
+bin/rails demo_data:zakat
+```
+
+Sign in as `zakat-presentation-5fa083@example.test` with the password you chose. Open **Zakat → Saved estimates** to display the **June 15, 2025** report for **450 JOD**. The existing language selector switches between Arabic and English. The import prints the report paths for that database.
+
+Running the import again reuses the matching accounts and reports. Each installation keeps its own password and database record IDs.

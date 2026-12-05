@@ -1,4 +1,13 @@
 namespace :demo_data do
+  desc "Load the Astra Zakat presentation dataset and its saved reports"
+  task zakat: :environment do
+    reports = Demo::ZakatGenerator.new(password: ENV["ZAKAT_DEMO_PASSWORD"]).generate!
+    puts "Zakat demo sign-in: #{reports.first.user.email}"
+    reports.reverse_each do |review|
+      puts "#{review.assessment_date}: #{review.snapshot.fetch("total").to_d.to_s("F")} #{review.currency} (/zakat_reviews/#{review.id})"
+    end
+  end
+
   desc "Add Apple Card and family Apple Cash accounts to an existing demo family"
   task financekit: :environment do
     family = if ENV["FAMILY_ID"].present?
