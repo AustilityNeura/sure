@@ -116,6 +116,12 @@
           "mature": "قيمة ما اكتمل حَوله",
           "pending": "قيمة ما لم يكتمل حَوله",
           "unresolved": "القيمة المعروفة غير المحسومة"
+        },
+        "income_types": {
+          "independent": "دخل جديد",
+          "separated_profit": "ربح منفصل",
+          "returned_principal": "استرداد أصل المال",
+          "excluded": "مبلغ مستبعد"
         }
       },
       "issues": {

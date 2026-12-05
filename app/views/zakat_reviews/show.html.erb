@@ -1,9 +1,9 @@
 <%= render "workspace" %>
-<section class="mx-auto w-full min-w-0 max-w-5xl space-y-4 pb-8" data-controller="zakat-reveal">
-  <header class="flex flex-wrap items-end justify-between gap-3 border-b border-primary pb-3">
+<section class="mx-auto w-full min-w-0 max-w-[54.25rem] space-y-5 pb-10" data-controller="zakat-reveal">
+  <header class="flex flex-wrap items-end justify-between gap-4">
     <div class="space-y-2">
       <div class="flex flex-wrap items-center gap-3">
-        <h1 class="text-3xl font-semibold text-primary"><%= t("zakat.result_title") %></h1>
+        <h1 class="text-2xl font-semibold text-primary"><%= t("zakat.result_title") %></h1>
         <%= render DS::Pill.new(
           label: t("zakat.workspace.saved"), tone: :success, marker: false, icon: "check") unless @changed || @draft %>
       </div>
@@ -13,13 +13,7 @@
         <bdi><%= tag.time l(@review.assessment_date, format: :long), datetime: @review.assessment_date.iso8601 %></bdi>
       </p>
     </div>
-    <div class="flex flex-wrap items-center gap-2">
-      <%= render DS::Link.new(text: t("zakat.saved_reviews"), href: zakat_reviews_path(locale: locale_from_param), variant: :ghost, icon: "history") %>
-      <% unless Current.user.guest? %>
-        <%= render DS::Link.new(text: t("zakat.reassess"), href: new_zakat_review_path(from: @review.id, locale: locale_from_param),
-          variant: @changed ? :primary : :outline) %>
-      <% end %>
-    </div>
+    <%= render "stage_tracker", stage: (@draft ? 2 : 3) %>
   </header>
 
   <% if @draft %>
@@ -68,4 +62,8 @@
   <% end %>
 
   <%= render "method" %>
+  <% unless Current.user.guest? %>
+    <%= render DS::Link.new(text: t("zakat.reassess"), href: new_zakat_review_path(from: @review.id, locale: locale_from_param),
+      variant: @changed ? :primary : :outline) %>
+  <% end %>
 </section>

@@ -116,6 +116,12 @@
           "mature": "Completed Hawl value",
           "pending": "Pending Hawl value",
           "unresolved": "Known unresolved value"
+        },
+        "income_types": {
+          "independent": "New income",
+          "separated_profit": "Separate profit",
+          "returned_principal": "Returned principal",
+          "excluded": "Excluded receipt"
         }
       },
       "issues": {

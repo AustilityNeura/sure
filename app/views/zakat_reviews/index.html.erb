@@ -1,17 +1,8 @@
 <%= render "workspace" %>
-<section class="mx-auto w-full min-w-0 max-w-5xl space-y-5 pb-8">
-  <header class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-success/20 bg-success/10 p-4 sm:p-5">
-    <div class="flex items-center gap-3">
-      <%= icon "calculator", color: :success %>
-      <h1 class="text-3xl font-semibold text-primary"><%= t("zakat.title") %></h1>
-    </div>
-    <% unless Current.user.guest? %>
-      <%= render DS::Link.new(text: t("zakat.start"), href: new_zakat_review_path(locale: locale_from_param), variant: :primary, icon: "plus") %>
-    <% end %>
-  </header>
+<section class="mx-auto w-full min-w-0 max-w-[54.25rem] space-y-5 pb-10">
+  <h1 class="text-2xl font-semibold text-primary"><%= t("zakat.saved_reviews") %></h1>
 
-  <section class="min-w-0 space-y-3" aria-labelledby="zakat-saved-heading">
-    <h2 id="zakat-saved-heading" class="text-lg font-semibold text-primary"><%= t("zakat.saved_reviews") %></h2>
+  <%= render DS::Card.new(class: "min-w-0 border border-primary") do %>
     <% if @reviews.empty? %>
       <%= render DS::Alert.new(message: t("zakat.empty")) %>
     <% else %>
@@ -27,7 +18,7 @@
         <% end %>
       <% end %>
     <% end %>
-  </section>
+  <% end %>
 
   <%= render "method" %>
 </section>

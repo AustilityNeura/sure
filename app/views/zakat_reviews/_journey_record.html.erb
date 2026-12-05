@@ -1,0 +1,33 @@
+<%# locals: (form:, field:, title:, date_limit:, minimum:, value:) %>
+<div class="min-w-0 space-y-3 rounded-lg bg-surface-inset p-3"
+     data-controller="zakat-record" data-zakat-record-count-value="<%= t("zakat.journey.records_count", total: "__total__") %>">
+  <div class="space-y-3" hidden data-zakat-record-target="tools" data-action="keydown.enter->zakat-record#add:prevent">
+    <h3 class="text-sm font-semibold"><%= title %></h3>
+    <div class="grid min-w-0 gap-2 sm:grid-cols-2">
+      <label class="min-w-0 space-y-1 text-sm">
+        <span class="block text-secondary"><%= t("zakat.journey.record_date") %></span>
+        <%= tag.input type: "date", max: date_limit.iso8601, min: "1900-01-01",
+          class: "w-full min-w-0 rounded-lg border border-primary bg-container text-sm text-primary focus-ring",
+          data: { zakat_record_target: "date", zakat_reference_date: "true" } %>
+      </label>
+      <label class="min-w-0 space-y-1 text-sm">
+        <span class="block text-secondary"><%= t("zakat.journey.record_amount") %></span>
+        <%= tag.input type: "number", min: minimum, step: "any",
+          class: "w-full min-w-0 rounded-lg border border-primary bg-container text-sm text-primary focus-ring",
+          data: { zakat_record_target: "amount" } %>
+      </label>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <%= render DS::Button.new(text: t("zakat.journey.add_record"), variant: :outline, size: :sm, icon: "plus",
+        data: { action: "zakat-record#add" }) %>
+      <span class="text-xs text-secondary" role="status" data-zakat-record-target="count"></span>
+    </div>
+  </div>
+  <%= render DS::Disclosure.new(variant: :inline) do |disclosure| %>
+    <% disclosure.with_summary_content do %>
+      <span class="text-sm text-secondary underline"><%= t("zakat.journey.edit_records", title: title) %></span>
+    <% end %>
+    <%= form.text_area field, label: t("zakat.hawl.#{field}"), value: value, rows: 3, dir: "ltr", maxlength: 64000,
+      data: { zakat_record_target: "input", action: "input->zakat-record#refresh" } %>
+  <% end %>
+</div>

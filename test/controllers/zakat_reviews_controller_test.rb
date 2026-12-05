@@ -24,10 +24,10 @@ class ZakatReviewsControllerTest < ActionDispatch::IntegrationTest
   test "saves a dated review, then reports a correction without changing the saved total" do
     get new_zakat_review_path
     assert_response :success
-    assert_select "#zakat-confirm-heading"
+    assert_select "#zakat-review-heading"
     assert_select "[data-app-layout-target='leftSidebar']", count: 0
     assert_select "[data-app-layout-target='rightSidebar']", count: 0
-    assert_select "select[name=?]", "accounts[#{@account.id}][kind]"
+    assert_select "input[name=?][data-zakat-kind]", "accounts[#{@account.id}][kind]"
     assert_select "input[name=?]", "accounts[#{@account.id}][recent]", count: 0
     analyze
     @params[:accounts][@account.id][:recent] = "8000" # A derived amount supplied by a client has no effect.
@@ -70,8 +70,9 @@ class ZakatReviewsControllerTest < ActionDispatch::IntegrationTest
 
     get new_zakat_review_path(locale: :ar)
     assert_response :success
-    assert_select "select[name=?]", "accounts[#{brokerage.id}][kind]" do
-      assert_select "option[value=cash]", text: I18n.t("zakat.brokerage_cash", locale: :ar)
+    assert_select "section[data-step=?]", "account-#{brokerage.id}" do
+      assert_select "input[name=?][data-zakat-kind]", "accounts[#{brokerage.id}][kind]"
+      assert_select "[role=option][data-value=cash]", text: I18n.t("zakat.brokerage_cash", locale: :ar)
     end
     assert_select "input[role=switch][name=?]", "accounts[#{brokerage.id}][cash_available]"
     assert_select "input[name=?]", "accounts[#{brokerage.id}][recent]", count: 0
@@ -151,7 +152,7 @@ class ZakatReviewsControllerTest < ActionDispatch::IntegrationTest
     stub_request(:get, ZakatReview::MetalQuote::Jordan::PAGE)
       .to_return(body: Rails.root.join("test/fixtures/files/zakat_jordan_gold.html").read)
 
-    get new_zakat_review_path(locale: :ar)
+    get new_zakat_review_path(locale: :ar, market: "JO")
     assert_response :success
     path = metal_quotes_zakat_reviews_path(locale: :ar, market: "JO", date: @date.iso8601)
     assert_select "turbo-frame[src=?]", path
@@ -180,7 +181,7 @@ class ZakatReviewsControllerTest < ActionDispatch::IntegrationTest
     assert_select "h2", text: I18n.t("zakat.provisional"), count: 0
     assert_equal [ "JO", "USD", BigDecimal("240") ], [ review.reload.answers["market"], review.currency, review.snapshot["total"].to_d ]
     get new_zakat_review_path
-    assert_select "select[name='review[market]'] option[value='PS'][selected]"
+    assert_select "input[name='review[market]'][value='international']"
     assert_requested :get, ZakatReview::MetalQuote::Jordan::PAGE, times: 1
   end
 
@@ -198,6 +199,32 @@ class ZakatReviewsControllerTest < ActionDispatch::IntegrationTest
     assert_no_difference("ZakatReview.count") { post zakat_reviews_path, params: @params }
     assert_response :unprocessable_entity
     assert_includes response.body, I18n.t("zakat.issues.gold_quote")
+  end
+
+  test "uses the signed international prices for a new estimate without manual pricing" do
+    travel_to @date.in_time_zone.noon
+    @user.family.update!(currency: "USD")
+    stub_request(:get, ZakatReview::MetalQuote::FEED_URL).to_return(body: {
+      unit: "USD per troy ounce", updated: Time.current.iso8601,
+      metals: [ { symbol: "XAU", bid: 3110.34768 }, { symbol: "XAG", bid: 31.1034768 } ]
+    }.to_json)
+    ExchangeRate.insert_all((@opening...@date).map { |day| { from_currency: "XAU", to_currency: "USD", date: day, rate: "3110.34768" } })
+
+    get new_zakat_review_path(locale: :ar)
+    assert_select "input[name='review[market]'][value='international']"
+    assert_select "#market_trigger", count: 0
+    get metal_quotes_zakat_reviews_path(locale: :ar, date: @date.iso8601)
+    assert_response :success
+    assert_select "[data-zakat-international-prices] dd bdi", text: "100 USD"
+    token = css_select("input[name='review[metal_quote]']").first["value"]
+
+    @params[:review] = { confirmed: "1", metal_quote: token }
+    analyze
+    assert_difference("ZakatReview.count", 1) { post zakat_reviews_path, params: @params }
+    saved = ZakatReview.find_by!(user: @user)
+    assert_equal ZakatReview::METHOD, saved.method_version
+    assert_equal 225, saved.snapshot.fetch("total").to_d
+    assert_equal [ "international", "wholesale_bid", "Standard Bullion" ], saved.answers.dig("metal_quote", "records", "gold").values_at("type", "basis", "source")
   end
 
   test "refuses access to a stored review after its account is no longer visible" do

@@ -1,0 +1,43 @@
+<%# locals: (account:, input:, hawl:) %>
+<% entries = hawl&.references&.fetch(account.id, []) || [] %>
+<% deposits = entries.select { |entry| entry.amount.negative? && entry.kind.in?(%i[cash refund trade_proceeds income_review]) } %>
+<% expenses = entries.select { |entry| entry.amount.positive? } %>
+<% source_entries = hawl&.references&.values&.flatten&.select { |entry| entry.amount.negative? } || [] %>
+<% movements = zakat_history_movements((deposits + expenses + source_entries).uniq(&:id)) %>
+<% opening = zakat_opening_options(account, input) %>
+<% source_options = opening + zakat_history_options(movements.except(*expenses.map(&:id))) %>
+<% row = hawl&.rows&.[](account.id) %>
+
+<%= render "journey_step", key: "history-#{account.id}", title: t("zakat.journey.history.title"), subtitle: account.name,
+  phase: t("zakat.journey.stages.review"), icon_name: "list-checks", hint: t("zakat.journey.history.hint"), optional: true,
+  account_step: "account-#{account.id}" do %>
+  <fieldset data-zakat-history-fields class="min-w-0 space-y-3" data-controller="zakat-history"
+    data-zakat-history-movements-value="<%= movements.to_json %>" data-zakat-history-account-value="<%= account.id %>"
+    data-zakat-history-currency-value="<%= account.currency %>" data-zakat-history-unavailable-value="<%= t("zakat.journey.history.movement_unavailable") %>"
+    data-zakat-history-opening-label-value="<%= t("zakat.journey.history.opening_option", date: "__date__", amount: "__amount__", currency: account.currency) %>"
+    data-zakat-history-opening-remove-value="<%= t("zakat.journey.history.opening_remove") %>"
+    data-zakat-history-missing-value="<%= t("zakat.journey.history.missing_fields") %>">
+    <% if row && row[:opening_on] %>
+      <p class="rounded-lg bg-surface-inset px-3 py-2 text-sm text-secondary">
+        <%= t("zakat.journey.history.balance_on", date: l(row[:opening_on])) %>
+        <bdi class="font-semibold tabular-nums text-primary privacy-sensitive"><%= zakat_money(row[:opening_balance], account.currency) %></bdi>
+      </p>
+    <% end %>
+
+    <%= fields_for "accounts[#{account.id}]", nil, builder: StyledFormBuilder do |line| %>
+      <%= render "journey_history_editor", line: line, field: "opening_lots", value: input["opening_lots"],
+        currency: account.currency, date_limit: (row&.dig(:opening_on) || @date), open: input["opening_lots"].present? %>
+      <%= render "journey_history_editor", line: line, field: "acquisition_dates", value: input["acquisition_dates"],
+        movement_options: zakat_history_options(movements.slice(*deposits.map(&:id))), date_limit: @date, open: input["acquisition_dates"].present? %>
+      <%= render "journey_history_editor", line: line, field: "spending_sources", value: input["spending_sources"], currency: account.currency,
+        movement_options: zakat_history_options(movements.slice(*expenses.map(&:id))), source_options: source_options,
+        open: input["spending_sources"].present? %>
+      <%= render "journey_history_editor", line: line, field: "income_treatments", value: input["income_treatments"],
+        movement_options: zakat_history_options(movements.slice(*deposits.map(&:id))),
+        treatment_options: zakat_select_items(zakat_options(ZakatReview::HawlEvidence::INCOME_TREATMENTS, "income_types")),
+        open: input["income_treatments"].present? %>
+    <% end %>
+  </fieldset>
+  <%= render DS::Link.new(text: t("zakat.journey.open_ledger"), href: account_path(account), variant: :ghost, icon: "external-link",
+    target: "_blank", rel: "noopener noreferrer", size: :sm) %>
+<% end %>

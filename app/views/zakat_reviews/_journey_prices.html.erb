@@ -1,0 +1,49 @@
+<%# locals: (form:, prices_url:) %>
+<% international = @market == ZakatReview::MetalQuote::INTERNATIONAL %>
+<% valid_market = international || ZakatReview::MetalQuote.valid_market?(@market) %>
+<% manual_prices_entered = @answers.values_at("gold_price", "silver_price").any?(&:present?) %>
+<% if international %>
+  <%= form.hidden_field :market, value: @market, data: { zakat_quotes_target: "market", zakat_wizard_target: "market" } %>
+<% else %>
+<%= render DS::Select.new(form: form, method: :market, items: zakat_select_items(country_options), selected: @market,
+  label: t("zakat.local_prices.market"), placeholder: t("zakat.journey.choose"), searchable: true,
+  html_options: { data: { zakat_quotes_target: "market", zakat_wizard_target: "market", action: "change->zakat-quotes#marketChanged" } }) %>
+<% end %>
+<%= turbo_frame_tag "zakat_metal_prices", src: (prices_url if valid_market && !@metal_quote), hidden: !valid_market, class: "min-w-0",
+  data: { zakat_quotes_target: "frame" }, aria: { live: "polite" } do %>
+  <% if @metal_quote %>
+    <%= hidden_field_tag "review[metal_quote]", @metal_quote_token, id: nil %>
+    <%= render (international ? "international_prices" : "local_prices"), quote: @metal_quote %>
+  <% else %>
+    <p class="flex items-center gap-2 rounded-lg bg-surface-inset px-4 py-3 text-sm text-secondary" role="status">
+      <%= icon "loader-circle", size: "sm", class: "motion-safe:animate-spin" %>
+      <%= t("zakat.prices.loading") %>
+    </p>
+  <% end %>
+<% end %>
+<%= render DS::Disclosure.new(variant: :inline,
+  open: manual_prices_entered,
+  data: { zakat_quotes_target: "manual" }) do |disclosure| %>
+  <% disclosure.with_summary_content do %>
+    <span class="text-sm text-secondary underline"><%= t("zakat.prices.manual") %></span>
+  <% end %>
+  <% if international %>
+    <p class="mb-3 text-sm text-secondary"><%= t("zakat.prices.manual_override", currency: Current.family.currency) %></p>
+    <%= form.hidden_field :quote_market, value: @market %>
+    <%= form.hidden_field :quote_date, value: @date.iso8601, data: { zakat_quotes_target: "manualDate" } %>
+    <%= form.hidden_field :quote_currency, value: Current.family.currency %>
+    <%= form.hidden_field :quote_unit, value: "g" %>
+    <%= form.hidden_field :quote_confirmed, value: "1" %>
+    <div class="grid gap-3 sm:grid-cols-2">
+      <% ZakatReview::MetalQuote::PURE.each do |metal, purity| %>
+        <%= form.hidden_field "#{metal}_purity", value: purity %>
+        <%= form.number_field "#{metal}_price", label: t("zakat.journey.#{metal}_price"), value: @answers["#{metal}_price"],
+          min: "0.00000001", step: "any", data: { zakat_quotes_target: "manualValue" } %>
+      <% end %>
+      <%= form.text_field :quote_source, label: t("zakat.quote_source"), value: @answers["quote_source"], maxlength: 200,
+        container_class: "sm:col-span-2", data: { zakat_quotes_target: "manualValue" } %>
+    </div>
+  <% else %>
+    <%= render "manual_metal_quote", form: form, market: @market, date: @date, answers: @answers %>
+  <% end %>
+<% end %>

@@ -12,21 +12,25 @@ class ZakatReviewsController < ApplicationController
   def new
     @date = Date.current
     @answers = {}
+    @market = params[:market].to_s.presence || ZakatReview::MetalQuote::INTERNATIONAL
     owner_reviews = ZakatReview.where(user: Current.user)
     prior = if params[:from].present?
       owner_reviews.find(params[:from]).tap { |review| review.authorized_accounts(Current.user) }
     else
-      owner_reviews.where(method_version: [ ZakatReview::METHOD, ZakatReview::COVERAGE_METHOD ]).order(created_at: :desc).first
+      owner_reviews.where(method_version: [ ZakatReview::METHOD, ZakatReview::LOCAL_PRICE_METHOD, ZakatReview::COVERAGE_METHOD ]).order(created_at: :desc).first
     end
     reuse_evidence(prior, same_date: params[:from].present?) if prior
-    saved_market = @answers["market"].presence if params[:from].present?
-    @market = saved_market || Current.family.country.to_s.upcase
   end
 
   def metal_quotes
     @date = Date.iso8601(params[:date].presence&.to_s || Date.current.iso8601)
-    @market = params[:market].to_s
+    @market = params[:market].to_s.presence || ZakatReview::MetalQuote::INTERNATIONAL
     currency = Current.family.currency
+    if international_market?
+      @quote = ZakatReview::MetalQuote.international(currency: currency, date: @date)
+      return render layout: false
+    end
+
     @local = ZakatReview::MetalQuote.current(market: @market, date: @date, currency: currency)
     @quote = @local.quote
     if @date == Date.current && ZakatReview::MetalQuote.valid_market?(@market) && @quote&.dig("records", "gold").nil?
@@ -62,12 +66,16 @@ class ZakatReviewsController < ApplicationController
 
     raise Date::Error if @date.future?
     currency = Current.family.currency
-    @market = @answers["market"].to_s
+    @market = @answers["market"].presence || ZakatReview::MetalQuote::INTERNATIONAL
     @metal_quote_token = params.dig(:review, :metal_quote)
     @metal_quote = ZakatReview::MetalQuote.verify(@metal_quote_token, market: @market, currency: currency, date: @date)
+    if international_market? && !@metal_quote
+      @metal_quote = ZakatReview::MetalQuote.international(currency: currency, date: @date)
+      @metal_quote_token = ZakatReview::MetalQuote.sign(@metal_quote) if @metal_quote
+    end
     answers = ZakatReview::MetalQuote.apply(@answers, quote: @metal_quote, market: @market, currency: currency, date: @date)
     review = ZakatReview.new(user: Current.user, assessment_date: @date, currency: currency,
-      method_version: ZakatReview::METHOD, answers: answers)
+      method_version: (international_market? ? ZakatReview::METHOD : ZakatReview::LOCAL_PRICE_METHOD), answers: answers)
     preview = params[:preview] == "1"
     save_evidence = params[:save_evidence] == "1"
     consistent_read do
@@ -93,7 +101,7 @@ class ZakatReviewsController < ApplicationController
   rescue Date::Error, ActionController::ParameterMissing
     @answers ||= {}
     @date ||= Date.current
-    @market ||= @answers["market"].presence || Current.family.country.to_s.upcase
+    @market ||= @answers["market"].presence || ZakatReview::MetalQuote::INTERNATIONAL
     flash.now[:alert] = t("zakat.issues.date")
     render :new, formats: :html, status: :unprocessable_entity
   end
@@ -105,6 +113,10 @@ class ZakatReviewsController < ApplicationController
   end
 
   private
+    def international_market?
+      @market == ZakatReview::MetalQuote::INTERNATIONAL
+    end
+
     def consistent_read(&block)
       options = ZakatReview.connection.transaction_open? ? {} : { isolation: :repeatable_read }
       ZakatReview.transaction(**options, &block)
@@ -121,14 +133,15 @@ class ZakatReviewsController < ApplicationController
     def reuse_evidence(prior, same_date:)
       excluded = %w[confirmed fifo_confirmed calendar_confirmed cash_pool_complete metal_quote historical_fx quote_issue
         gold_grams gold_recent silver_grams silver_recent gold_price silver_price]
-      unless same_date && prior.currency == Current.family.currency
+      same_pricing = same_date && prior.currency == Current.family.currency && prior.answers["market"] == @market
+      unless same_pricing
         excluded += %w[quote_market quote_date quote_currency quote_unit gold_purity silver_purity quote_confirmed quote_normalized
           quote_source historical_market historical_currency historical_prices historical_assets historical_ceiling historical_start
           historical_end historical_source historical_local_confirmed]
       end
-      excluded += %w[historical_prices historical_ceiling quote_confirmed quote_market quote_date] unless prior.local_pricing?
+      excluded += %w[historical_prices historical_ceiling quote_confirmed quote_market quote_date] unless prior.recorded_pricing?
       @answers = prior.answers.except(*excluded).deep_dup
-      if same_date && prior.local_pricing? && prior.currency == Current.family.currency
+      if same_pricing && prior.recorded_pricing?
         prior.answers.dig("metal_quote", "records")&.each do |metal, record|
           @answers["#{metal}_price"] = record["amount"] if record["type"] == "manual"
         end

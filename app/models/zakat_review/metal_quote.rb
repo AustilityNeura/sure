@@ -6,6 +6,7 @@ class ZakatReview::MetalQuote
   MAX_QUOTE_AGE = 24.hours
   FX_LOOKBACK = ExchangeRate::Provided::NEAREST_RATE_LOOKBACK_DAYS
   SYMBOLS = { "gold" => "XAU", "silver" => "XAG" }.freeze
+  INTERNATIONAL = "international"
   PROVIDERS = { "JO" => :Jordan }.freeze
   PURE = { "gold" => 24, "silver" => 100 }.freeze
   UNITS = { "g" => 1, "ozt" => GRAMS_PER_OUNCE }.freeze
@@ -54,28 +55,35 @@ class ZakatReview::MetalQuote
         "type" => "indicative", "basis" => "wholesale_bid" }
     end
 
+    def international(currency:, date:)
+      return if date.future?
+
+      quotes = live_international_records(currency, date) if date == Date.current
+      quotes = stored_international_records(currency, date) if quotes.blank?
+      missing = SYMBOLS.except(*quotes.pluck("metal"))
+      quotes += dated_international_records(missing, currency, date) if missing.any?
+      bundle(quotes, INTERNATIONAL, currency, date) if quotes.present?
+    end
+
     def sign(quote)
       verifier.generate(quote, purpose: :local_metal_quote, expires_in: 30.minutes)
     end
 
     def verify(token, market:, currency:, date:)
-      return unless token.is_a?(String) && token.present? && date == Date.current
+      return unless token.is_a?(String) && token.present? && !date.future?
 
       quote = verifier.verified(token, purpose: :local_metal_quote)
       return unless quote && quote.values_at("market", "date", "currency") == [ market, date.iso8601, currency ]
 
       records = quote.fetch("records").values
-      quote if records.any? && records.all? do |row|
-        row["market"] == market && row["type"] == "local" && row["basis"] == "dealer_buy" &&
-          row["report_currency"] == currency && fresh_local?(row, date) && PURE.key?(row["metal"])
-      end
+      quote if records.any? && records.all? { |row| valid_quote_record?(row, market, currency, date, automatic: true) }
     rescue ArgumentError, KeyError
       nil
     end
 
     def apply(answers, quote:, market:, currency:, date:)
       result = answers.except("gold_price", "silver_price").merge("market" => market)
-      return result unless valid_market?(market)
+      return result unless market == INTERNATIONAL || valid_market?(market)
 
       records = (quote&.fetch("records") || {}).dup
       rates = {}
@@ -97,6 +105,13 @@ class ZakatReview::MetalQuote
       result.merge(local.fetch("prices").transform_keys { |metal| "#{metal}_price" }, "metal_quote" => local)
     end
 
+    def assessed_price(record, metal:, value:, market:, currency:, date:)
+      return unless record && record["metal"] == metal && record["report_per_gram"] == value &&
+        valid_quote_record?(record, market, currency, date, automatic: false) && ExchangeRate.valid_rate?(value)
+
+      BigDecimal(value)
+    end
+
     def valid_market?(market)
       market.is_a?(String) && market.match?(/\A[A-Z]{2}\z/) && ISO3166::Country.new(market).present?
     end
@@ -113,6 +128,66 @@ class ZakatReview::MetalQuote
     end
 
     private
+      def live_international_records(currency, date)
+        current = benchmark(currency: "USD")
+        return [] unless current
+
+        rates = {}
+        current.fetch("prices").filter_map do |metal, amount|
+          row = international_record(metal, date, "USD", amount, "wholesale_bid", SOURCE_NAME)
+          convert(row.merge("quoted_at" => current.fetch("quoted_at"), "source_url" => SOURCE_URL), currency, date, rates)
+        end
+      end
+
+      def stored_international_records(currency, date)
+        rates = ExchangeRate.where(from_currency: SYMBOLS.values, to_currency: [ currency, "USD" ], date: date)
+          .pluck(:from_currency, :to_currency, :rate).to_h { |symbol, code, rate| [ [ symbol, code ], rate ] }
+        conversions = {}
+        SYMBOLS.filter_map do |metal, symbol|
+          original = ExchangeRate.valid_rate?(rates[[ symbol, currency ]]) ? currency : "USD"
+          rate = rates[[ symbol, original ]]
+          next unless ExchangeRate.valid_rate?(rate)
+
+          row = international_record(metal, date, original, rate.to_s("F"), "stored_spot", "Sure (#{symbol})")
+          convert(row.merge("unit" => "ozt"), currency, date, conversions)
+        end
+      end
+
+      def dated_international_records(symbols, currency, date)
+        provider = Provider::Frankfurter.new(timeout: 3, max_retries: 0)
+        symbols.filter_map do |metal, symbol|
+          response = provider.fetch_exchange_rate(from: symbol, to: currency, date: date)
+          row = response.data if response.success?
+          next unless row&.date == date && ExchangeRate.valid_rate?(row.rate)
+
+          record = international_record(metal, date, currency, row.rate.to_s, "stored_spot", "Frankfurter (#{symbol})")
+          convert(record.merge("unit" => "ozt", "source_url" => "https://frankfurter.dev/"), currency, date, {})
+        end
+      end
+
+      def international_record(metal, date, currency, amount, basis, source)
+        { "market" => INTERNATIONAL, "metal" => metal, "purity" => PURE.fetch(metal).to_s, "unit" => "g",
+          "currency" => currency, "basis" => basis, "type" => "international", "date" => date.iso8601,
+          "source" => source, "amount" => amount }
+      end
+
+      def valid_quote_record?(row, market, currency, date, automatic:)
+        return false unless row.values_at("market", "date", "report_currency") == [ market, date.iso8601, currency ] && PURE.key?(row["metal"])
+
+        case row.values_at("type", "basis")
+        when [ "manual", "dealer_buy" ]
+          !automatic
+        when [ "local", "dealer_buy" ]
+          market != INTERNATIONAL && (!automatic || (date == Date.current && fresh_local?(row, date)))
+        when [ "international", "stored_spot" ]
+          market == INTERNATIONAL
+        when [ "international", "wholesale_bid" ]
+          market == INTERNATIONAL && (!automatic || (date == Date.current && fresh_local?(row, date)))
+        else
+          false
+        end
+      end
+
       def verifier
         Rails.application.message_verifier("zakat-metal-quote")
       end
@@ -144,7 +219,10 @@ class ZakatReview::MetalQuote
 
       def convert(row, currency, date, rates)
         original = row.fetch("currency")
-        rate, fx_date, fx_source = rates.fetch(original) { rates[original] = currency_rate(original, currency, date) }
+        rate, fx_date, fx_source = rates.fetch(original) do
+          rates[original] = currency_rate(original, currency, date) ||
+            (jordan_reference_rate(original, currency, date) if row["type"] == "international")
+        end
         return unless rate && ExchangeRate.valid_rate?(rate)
 
         purity = decimal(row.fetch("purity"))
@@ -227,6 +305,13 @@ class ZakatReview::MetalQuote
         return unless fx && fx.date && dates.cover?(fx.date) && ExchangeRate.valid_rate?(fx.rate)
 
         [ BigDecimal(fx.rate.to_s), fx.date, "Frankfurter" ]
+      end
+
+      def jordan_reference_rate(from, currency, date)
+        return unless from == "USD" && currency == "JOD" && date >= Date.new(1995, 10, 1)
+
+        # Central Bank of Jordan published middle rate for the USD peg.
+        [ BigDecimal("0.709"), date, "Central Bank of Jordan" ]
       end
   end
 end

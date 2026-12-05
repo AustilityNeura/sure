@@ -32,7 +32,7 @@
     <%= render DS::Card.new(class: "min-w-0 gap-3 text-sm text-secondary") do %>
       <p class="privacy-sensitive"><%= t("zakat.pool", amount: zakat_money(calculation.pool, review.currency)) %></p>
       <% quote = review.answers["metal_quote"] %>
-      <% gold_source = if review.local_pricing?
+      <% gold_source = if review.recorded_pricing?
         quote&.dig("records", "gold", "source")
       elsif quote&.dig("metals")&.include?("gold")
         ZakatReview::MetalQuote::SOURCE_NAME
@@ -40,8 +40,8 @@
         review.answers["quote_source"]
       end %>
       <p class="wrap-anywhere"><%= t("zakat.threshold", amount: zakat_money(calculation.gold_threshold, review.currency), price: review.answers["gold_price"], source: gold_source) %></p>
-      <% if review.local_pricing? && quote %>
-        <%= render "local_prices", quote: quote %>
+      <% if review.recorded_pricing? && quote %>
+        <%= render (review.local_pricing? ? "local_prices" : "international_prices"), quote: quote %>
       <% elsif quote %>
         <% prices = quote.fetch("metals").index_with { |metal| review.answers.fetch("#{metal}_price") } %>
         <%= render "metal_prices", quote: quote, prices: prices %>

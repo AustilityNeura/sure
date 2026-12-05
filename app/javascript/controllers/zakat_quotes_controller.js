@@ -1,10 +1,25 @@
 import { Controller } from "@hotwired/stimulus";
 
 export default class extends Controller {
-  static targets = ["date", "market", "frame", "manual", "manualMarket"];
-  static values = { url: String };
+  static targets = [
+    "date",
+    "market",
+    "frame",
+    "manual",
+    "manualMarket",
+    "manualDate",
+    "manualValue",
+  ];
+  static values = { url: String, marketCurrencies: Object };
 
   dateChanged() {
+    if (
+      this.hasManualDateTarget &&
+      this.manualDateTarget.value !== this.dateTarget.value
+    ) {
+      this.manualDateTarget.value = this.dateTarget.value;
+      for (const input of this.manualValueTargets) input.value = "";
+    }
     this.clearConfirmation();
     this.load();
   }
@@ -12,10 +27,12 @@ export default class extends Controller {
   marketChanged() {
     this.manualMarketTarget.value = this.marketTarget.value;
     for (const field of ["gold_price", "silver_price", "quote_source"]) {
-      const input = this.manualTarget.querySelector(`[name="review[${field}]"]`);
+      const input = this.manualTarget.querySelector(
+        `[name="review[${field}]"]`,
+      );
       if (input) input.value = "";
     }
-    const currency = this.marketTarget.selectedOptions[0]?.dataset.currency;
+    const currency = this.marketCurrenciesValue[this.marketTarget.value];
     if (currency) {
       this.manualTarget.querySelector('[name="review[quote_currency]"]').value =
         currency;
@@ -28,7 +45,9 @@ export default class extends Controller {
     const market = this.marketTarget.value;
     const date = this.dateTarget.value;
     this.frameTarget.hidden = !market || !date;
-    this.frameTarget.querySelector('input[name="review[metal_quote]"]')?.remove();
+    this.frameTarget
+      .querySelector('input[name="review[metal_quote]"]')
+      ?.remove();
     if (this.frameTarget.hidden) {
       this.frameTarget.removeAttribute("src");
       return;
@@ -39,14 +58,10 @@ export default class extends Controller {
     this.frameTarget.src = url.toString();
   }
 
-  quoteLoaded() {
-    if (!this.frameTarget.querySelector('input[name="review[metal_quote]"]')) {
-      this.manualTarget.open = true;
-    }
-  }
-
   clearConfirmation() {
-    for (const input of this.manualTarget.querySelectorAll('input[type="checkbox"]')) {
+    for (const input of this.manualTarget.querySelectorAll(
+      'input[type="checkbox"]',
+    )) {
       input.checked = false;
     }
   }

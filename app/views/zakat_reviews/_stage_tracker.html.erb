@@ -1,0 +1,13 @@
+<%# locals: (stage:, interactive: false) %>
+<%= tag.ol class: "flex w-full max-w-sm items-center gap-2 text-xs sm:text-sm", aria: { label: t("zakat.journey.progress") },
+  data: ({ zakat_wizard_target: "progress" } if interactive) do %>
+  <% %w[data review result].each_with_index do |key, index| %>
+    <% number = index + 1 %>
+    <% unless index.zero? %><li class="min-w-2 flex-1 border-t border-primary" aria-hidden="true"></li><% end %>
+    <li class="group inline-flex items-center gap-1.5 text-secondary aria-[current=step]:font-medium aria-[current=step]:text-primary"
+        data-stage="<%= number %>" aria-current="<%= "step" if number == stage %>">
+      <span class="grid size-6 shrink-0 place-items-center rounded-full border border-primary bg-container text-xs tabular-nums group-aria-[current=step]:border-transparent group-aria-[current=step]:bg-inverse group-aria-[current=step]:text-inverse" aria-hidden="true"><%= number %></span>
+      <%= t("zakat.journey.stages.#{key}") %>
+    </li>
+  <% end %>
+<% end %>

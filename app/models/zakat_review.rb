@@ -4,7 +4,8 @@ class ZakatReview < ApplicationRecord
   LEGACY_METHOD = "jo-shafii-1"
   CASH_METHOD = "jo-shafii-2"
   COVERAGE_METHOD = "jo-shafii-3"
-  METHOD = "jo-shafii-4"
+  LOCAL_PRICE_METHOD = "jo-shafii-4"
+  METHOD = "jo-shafii-5"
   ACCOUNT_TREATMENTS = {
     "Depository" => %w[cash rent].freeze,
     "Investment" => %w[cash].freeze,
@@ -41,11 +42,15 @@ class ZakatReview < ApplicationRecord
   validate { errors.add(:assessment_date, :invalid) if assessment_date && assessment_date.future? }
 
   def expanded?
-    method_version == COVERAGE_METHOD || local_pricing?
+    method_version == COVERAGE_METHOD || recorded_pricing?
   end
 
   def local_pricing?
-    method_version == METHOD
+    method_version == LOCAL_PRICE_METHOD
+  end
+
+  def recorded_pricing?
+    method_version == METHOD || local_pricing?
   end
 
   def account_ids
