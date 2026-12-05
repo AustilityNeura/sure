@@ -4,6 +4,7 @@ export default class extends Controller {
   static targets = [
     "step",
     "choices",
+    "assetChoices",
     "choice",
     "date",
     "market",
@@ -27,6 +28,8 @@ export default class extends Controller {
     initial: String,
     dateHelp: String,
     assetHelp: String,
+    assetChoicesUrl: String,
+    assetLoadError: String,
     kindHelp: String,
     marketHelp: String,
     analysisError: String,
@@ -48,6 +51,7 @@ export default class extends Controller {
   }
 
   disconnect() {
+    this.assetRequest?.abort();
     this.element.noValidate = false;
   }
 
@@ -71,8 +75,16 @@ export default class extends Controller {
     });
   }
 
-  next() {
+  async next() {
     if (!this.validate(this.currentKey)) return;
+
+    if (
+      this.currentKey === "date" &&
+      this.dateTarget.value !== this.assetChoicesDate
+    ) {
+      if (this.assetRequest || !(await this.loadAssetChoices())) return;
+      this.returnToReview = false;
+    }
 
     if (this.returnToReview) {
       this.returnToReview = false;
@@ -84,6 +96,56 @@ export default class extends Controller {
     const index = steps.indexOf(this.stepsByKey.get(this.currentKey));
     if (steps[index + 1])
       this.show(steps[index + 1].dataset.step, { focus: true, direction: 1 });
+  }
+
+  get assetChoicesDate() {
+    return this.assetChoicesTarget.firstElementChild.dataset.zakatRecordsDate;
+  }
+
+  async loadAssetChoices() {
+    const date = this.dateTarget.value;
+    const request = new AbortController();
+    this.assetRequest = request;
+    this.nextTarget.disabled = true;
+    this.errorTarget.hidden = true;
+
+    try {
+      const url = new URL(this.assetChoicesUrlValue, window.location.origin);
+      url.searchParams.set("date", date);
+      const response = await fetch(url, { signal: request.signal });
+      if (!response.ok) throw new Error();
+      const document = new DOMParser().parseFromString(
+        await response.text(),
+        "text/html",
+      );
+      const choices = document.querySelector("[data-zakat-records-date]");
+      if (choices?.dataset.zakatRecordsDate !== date) throw new Error();
+      if (this.currentKey !== "date" || this.dateTarget.value !== date)
+        return false;
+
+      const selected = this.selectedKeys;
+      for (const choice of choices.querySelectorAll("[data-choice]")) {
+        const key = choice.dataset.choice;
+        if (!this.stepsByKey.has(key)) choice.closest("label").remove();
+        else choice.checked = selected.has(key);
+      }
+      this.assetChoicesTarget.replaceChildren(choices);
+      for (const confirmation of this.element.querySelectorAll(
+        "[data-zakat-date-confirmation]",
+      )) {
+        confirmation.checked = false;
+      }
+      this.updateFields();
+      return true;
+    } catch {
+      if (!request.signal.aborted && this.currentKey === "date") {
+        this.showError(this.assetLoadErrorValue);
+      }
+      return false;
+    } finally {
+      this.assetRequest = null;
+      this.nextTarget.disabled = false;
+    }
   }
 
   back() {
@@ -136,6 +198,12 @@ export default class extends Controller {
     if (this.currentKey !== "review") {
       event.preventDefault();
       this.next();
+      return;
+    }
+
+    if (this.dateTarget.value !== this.assetChoicesDate) {
+      event.preventDefault();
+      this.show("date", { focus: true, direction: -1 });
       return;
     }
 

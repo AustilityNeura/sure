@@ -1,6 +1,8 @@
 class ZakatReview::Report
   class InvalidAmount < ArgumentError; end
 
+  INTERNATIONAL_REVISION_VERSION = 2
+
   attr_reader :review, :rows, :issues, :calculation, :revision, :hawl, :metal_lots, :scope_rows, :historical_fx
 
   def initialize(review, viewer, preview: false)
@@ -92,6 +94,7 @@ class ZakatReview::Report
       "balances" => rows.to_h { |row| [ row[:id], row[:balance]&.to_s ] },
       "cash_summary" => cash_summary.transform_values(&:to_s) }
     data["scoped"] = scoped? if review.expanded?
+    data["revision_version"] = INTERNATIONAL_REVISION_VERSION if canonical_international_revision?
     data
   end
 
@@ -135,9 +138,17 @@ class ZakatReview::Report
   private
     def canonical_answers
       inputs = @answers.except("confirmed", "fifo_confirmed", "accounts", "historical_fx").sort
-      inputs = inputs.map { |key, value| [ key, canonical_value(value) ] } if review.local_pricing?
+      if review.local_pricing? || canonical_international_revision?
+        inputs = inputs.map { |key, value| [ key, canonical_value(value) ] }
+      end
       accounts = @answers.fetch("accounts", {}).sort.map { |id, values| [ id, values.sort ] }
       [ inputs, accounts ]
+    end
+
+    def canonical_international_revision?
+      # PostgreSQL can reorder keys in quote records when persisting them as JSONB.
+      review.method_version == ZakatReview::METHOD &&
+        (review.new_record? || review.snapshot["revision_version"] == INTERNATIONAL_REVISION_VERSION)
     end
 
     def canonical_value(value)

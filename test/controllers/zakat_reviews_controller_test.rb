@@ -50,6 +50,7 @@ class ZakatReviewsControllerTest < ActionDispatch::IntegrationTest
     analyze
     @params[:accounts][@account.id][:recent] = "8000" # A derived amount supplied by a client has no effect.
     analyze
+    @params[:accounts][@account.id][:opening_lots] = "" # The history editor is added after analysis.
     assert_difference("ZakatReview.count") { post zakat_reviews_path, params: @params }
     review = ZakatReview.find_by!(user: @user)
     assert_equal 225, review.snapshot.fetch("total").to_d
@@ -77,6 +78,41 @@ class ZakatReviewsControllerTest < ActionDispatch::IntegrationTest
     review.update!(snapshot: review.snapshot.except("cash_summary"))
     get zakat_review_path(review)
     assert_select "section[aria-labelledby=zakat-comparison-heading] td", text: I18n.t("zakat.comparison.not_saved"), count: 2
+  end
+
+  test "lists only accessible records through the assessment date with their native values" do
+    @account.balances.create!(date: @date + 1, currency: "USD", balance: 71000, start_cash_balance: 71000)
+    property = @user.family.accounts.create!(name: "Dated property", owner: @user, currency: "USD", balance: 82000,
+      accountable: Property.new, status: "active")
+    property.entries.create!(date: @date - 1, name: "Property valuation", currency: "USD", amount: 36000,
+      entryable: Valuation.new(kind: "opening_anchor"))
+    future = @user.family.accounts.create!(name: "Later account", owner: @user, currency: "USD", balance: 42000,
+      accountable: Depository.new, status: "active")
+    future.balances.create!(date: @date + 1, currency: "USD", balance: 42000, start_cash_balance: 42000)
+    private_account = accounts(:depository)
+    private_account.update!(owner: users(:family_member))
+    private_account.balances.where(date: @date, currency: "USD").first_or_create!(balance: 52000, start_cash_balance: 52000)
+
+    get asset_choices_zakat_reviews_path, params: { date: @date.iso8601, locale: "en" }
+    assert_response :success
+    assert_includes response.headers.fetch("Cache-Control"), "no-store"
+    assert_select "[data-zakat-records-date=?]", @date.iso8601
+    assert_select "label:has(input[data-choice=?])", "account-#{@account.id}", text: /9,000 USD/
+    assert_select "label:has(input[data-choice=?])", "account-#{property.id}", text: /36,000 USD.*Last recorded/m
+    assert_select "input[data-choice=?]", "account-#{future.id}", count: 0
+    assert_select "input[data-choice=?]", "account-#{private_account.id}", count: 0
+    assert_no_match(/71,000|82,000/, response.body)
+
+    get asset_choices_zakat_reviews_path, params: { date: (@date + 1).iso8601, locale: "ar" }
+    assert_response :success
+    assert_select "input[data-choice=?]", "account-#{future.id}"
+    assert_includes response.body, I18n.t("zakat.journey.assets.last_record", date: I18n.l(@date - 1, format: :long, locale: :ar), locale: :ar)
+
+    get asset_choices_zakat_reviews_path, params: { date: Date.tomorrow.iso8601 }
+    assert_response :bad_request
+    @user.update!(preferences: @user.preferences.merge("preview_features_enabled" => false))
+    get asset_choices_zakat_reviews_path, params: { date: @date.iso8601 }
+    assert_redirected_to root_path
   end
 
   test "preserves the hawl of cash transferred into a trading account" do
@@ -243,6 +279,8 @@ class ZakatReviewsControllerTest < ActionDispatch::IntegrationTest
     assert_equal ZakatReview::METHOD, saved.method_version
     assert_equal 225, saved.snapshot.fetch("total").to_d
     assert_equal [ "international", "wholesale_bid", "Standard Bullion" ], saved.answers.dig("metal_quote", "records", "gold").values_at("type", "basis", "source")
+    get zakat_review_path(saved)
+    assert_select "#zakat-comparison-heading", count: 0
   end
 
   test "refuses access to a stored review after its account is no longer visible" do

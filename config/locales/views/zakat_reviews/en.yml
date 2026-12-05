@@ -87,7 +87,15 @@
         "assets": {
           "title": "What did you own?",
           "phase": "Assets",
-          "hint": "Choose what you want to include. We’ll ask about each item you select."
+          "hint": "Select the items you want to include. Next, confirm how you used each one.",
+          "recorded_on": "Sure records as of %{date}",
+          "empty": "Sure has no account or asset records on or before this date.",
+          "missing_balance": "Balance unavailable for this date",
+          "last_record": "Last recorded on %{date}",
+          "brokerage_cash": "Cash",
+          "brokerage_holdings": "Holdings",
+          "add_metals": "Enter weights and purchase details",
+          "load_error": "Couldn’t load the records for this date. Select Next to try again."
         },
         "gold": {
           "title": "How much gold did you own?",

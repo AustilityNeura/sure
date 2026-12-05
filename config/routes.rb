@@ -491,6 +491,7 @@ Rails.application.routes.draw do
   end
 
   resources :zakat_reviews, only: %i[index new create show] do
+    get :asset_choices, on: :collection
     get :metal_quotes, on: :collection
   end
   resources :reports, only: %i[index] do

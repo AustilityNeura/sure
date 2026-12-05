@@ -3,7 +3,8 @@ class ZakatReviewsController < ApplicationController
   before_action :require_preview_features!
   before_action :require_non_guest!, only: :create
   before_action :load_review, only: %i[show]
-  before_action :load_accounts, only: %i[new create]
+  before_action :load_accounts, only: %i[new create asset_choices]
+  helper_method :dated_assets
 
   def index
     @reviews = ZakatReview.where(user: Current.user).order(created_at: :desc).limit(50)
@@ -41,6 +42,15 @@ class ZakatReviewsController < ApplicationController
     head :bad_request
   end
 
+  def asset_choices
+    @date = Date.iso8601(params[:date].to_s)
+    return head :bad_request if @date.future?
+
+    render partial: "zakat_reviews/asset_choices", locals: { selections: {} }
+  rescue Date::Error
+    head :bad_request
+  end
+
   def create
     @date = Date.iso8601(params.require(:assessment_date).to_s)
     fields = params.require(:review)
@@ -60,7 +70,7 @@ class ZakatReviewsController < ApplicationController
       input = fields.permit(:kind, :share, :opening_lots, :acquisition_dates, :spending_sources, :income_treatments,
         :ownership_changed, :cash_available, :acquired_on, :acquisition_method, :value_confirmed, :trade_intent,
         :collectible, :capital_origin, :capital_on, :capital_evidence, :funding_entry, :sale_entry,
-        :capital_confirmed, :holdings_treatment).to_h
+        :capital_confirmed, :holdings_treatment).to_h.compact_blank
       [ id, input ]
     end.to_h
 
@@ -100,7 +110,7 @@ class ZakatReviewsController < ApplicationController
     end
   rescue Date::Error, ActionController::ParameterMissing
     @answers ||= {}
-    @date ||= Date.current
+    @date = Date.current if @date.nil? || @date.future?
     @market ||= @answers["market"].presence || ZakatReview::MetalQuote::INTERNATIONAL
     flash.now[:alert] = t("zakat.issues.date")
     render :new, formats: :html, status: :unprocessable_entity
@@ -113,6 +123,10 @@ class ZakatReviewsController < ApplicationController
   end
 
   private
+    def dated_assets
+      @dated_assets ||= ZakatReview::DatedAssets.new(accounts: @accounts, date: @date).rows
+    end
+
     def international_market?
       @market == ZakatReview::MetalQuote::INTERNATIONAL
     end

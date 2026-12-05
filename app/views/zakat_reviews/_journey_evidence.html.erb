@@ -51,6 +51,7 @@
       label: t("zakat.local_prices.historical_confirmed") %>
   <% end %>
   <% %w[cash_pool_complete calendar_confirmed].each do |field| %>
-    <%= render "journey_checkbox", form: form, field: field, checked: @answers[field] == "1", label: t("zakat.hawl.#{field}") %>
+    <%= render "journey_checkbox", form: form, field: field, checked: @answers[field] == "1", label: t("zakat.hawl.#{field}"),
+      options: { data: { zakat_date_confirmation: true } } %>
   <% end %>
 <% end %>
