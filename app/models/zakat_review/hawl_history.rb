@@ -66,7 +66,7 @@ class ZakatReview::HawlHistory
       event_for(entry, payments, expanded: metal_lots.present?, capital: receipts[entry.id])
     end
     ZakatReview::Hawl.new(date: @date, currency: @currency, accounts: accounts, events: events,
-      pairs: pairs, rates: exchange_rates(accounts, future_rates, metal_lots&.first_gold_date), evidence: evidence,
+      pairs: pairs, rates: exchange_rates(accounts, future_rates, metal_lots&.first_gold_date, evidence.local_pricing), evidence: evidence,
       gold_price: gold_price, other_value: other_value, metal_lots: metal_lots)
   end
 
@@ -77,11 +77,12 @@ class ZakatReview::HawlHistory
       end
     end
 
-    def exchange_rates(accounts, future_rates, metals_start)
+    def exchange_rates(accounts, future_rates, metals_start, local_pricing)
       currencies = @accounts.map(&:currency).uniq
       first = (accounts.values.flat_map { |account| [ account.opening_on, account.balances.keys.min ] } + [ metals_start ]).compact.min || @date
       last = future_rates.map(&:last).max || @date
-      rates = ExchangeRate.where(from_currency: currencies + [ "XAU" ], to_currency: currencies + [ @currency ], date: first..last)
+      from = local_pricing ? currencies : currencies + [ "XAU" ]
+      rates = ExchangeRate.where(from_currency: from, to_currency: currencies + [ @currency ], date: first..last)
         .order(:from_currency, :to_currency, :date).pluck(:from_currency, :to_currency, :date, :rate)
       rates.filter_map do |from, to, date, rate|
         key = [ from, to, date ]

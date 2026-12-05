@@ -177,7 +177,7 @@ class ZakatReview::CoverageTest < ActiveSupport::TestCase
   private
     def report
       review = ZakatReview.new(user: @user, assessment_date: @date, currency: "USD",
-        method_version: ZakatReview::METHOD, answers: @answers)
+        method_version: ZakatReview::COVERAGE_METHOD, answers: @answers)
       ZakatReview::Report.new(review, @user)
     end
 

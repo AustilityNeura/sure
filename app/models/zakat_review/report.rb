@@ -1,7 +1,7 @@
 class ZakatReview::Report
   class InvalidAmount < ArgumentError; end
 
-  attr_reader :review, :rows, :issues, :calculation, :revision, :hawl, :metal_lots, :scope_rows
+  attr_reader :review, :rows, :issues, :calculation, :revision, :hawl, :metal_lots, :scope_rows, :historical_fx
 
   def initialize(review, viewer, preview: false)
     @review = review
@@ -29,6 +29,10 @@ class ZakatReview::Report
       add_account(account, input)
     end
     @scope_rows = @coverage.scope_rows(rows) if @coverage
+    if review.local_pricing?
+      issue(:quote_market) unless ZakatReview::MetalQuote.valid_market?(@answers["market"])
+      issue(@answers["quote_issue"].to_sym) if @answers["quote_issue"].present?
+    end
     silver_weight = metal_lots ? metal_lots.weight("silver") : number(@answers["silver_grams"].presence || "0")
     gold_price = metal_price("gold")
     silver_price = silver_weight.positive? ? metal_price("silver") : 0
@@ -62,6 +66,7 @@ class ZakatReview::Report
     inputs = [ rows.map { |row| row.except(:name) }, history ]
     inputs << [ hawl&.revision, canonical_answers ] unless legacy?
     inputs << metal_lots.rows if metal_lots
+    inputs << historical_fx if review.local_pricing?
     @revision = Digest::SHA256.hexdigest(inputs.to_json)
   rescue InvalidAmount
     issue(:numbers)
@@ -94,6 +99,12 @@ class ZakatReview::Report
     scope_rows.any? { |row| row[:classification] != :debt } || rows.any? { |row| row[:classification] == :outside_scope }
   end
 
+  def gold_due_grams
+    return unless metal_lots && calculation&.due&.fetch("gold")&.positive?
+
+    metal_lots.rows.sum { |row| row[:metal] == "gold" && row[:status] == :mature ? row[:weight] : 0 } * ZakatReview::Calculation::RATE
+  end
+
   def verified_subtotal?
     return false unless calculation && calculation.total.positive?
 
@@ -123,9 +134,18 @@ class ZakatReview::Report
 
   private
     def canonical_answers
-      inputs = @answers.except("confirmed", "fifo_confirmed", "accounts").sort
+      inputs = @answers.except("confirmed", "fifo_confirmed", "accounts", "historical_fx").sort
+      inputs = inputs.map { |key, value| [ key, canonical_value(value) ] } if review.local_pricing?
       accounts = @answers.fetch("accounts", {}).sort.map { |id, values| [ id, values.sort ] }
       [ inputs, accounts ]
+    end
+
+    def canonical_value(value)
+      case value
+      when Hash then value.sort.map { |key, entry| [ key, canonical_value(entry) ] }
+      when Array then value.map { |entry| canonical_value(entry) }
+      else value
+      end
     end
 
     def legacy?
@@ -136,7 +156,8 @@ class ZakatReview::Report
       savings = rows.select { |row| %w[cash rent].include?(row[:kind]) }.index_by { |row| row[:id] }
       return if savings.empty? && !metal_lots
 
-      evidence = ZakatReview::HawlEvidence.new(@answers, review.assessment_date)
+      evidence = ZakatReview::HawlEvidence.new(@answers, review.assessment_date, local_pricing: review.local_pricing?, currency: review.currency)
+      @historical_fx = evidence.historical_fx
       history = ZakatReview::HawlHistory.new(date: review.assessment_date, currency: review.currency,
         accounts: accounts.select { |account| savings.key?(account.id) }, shares: savings.transform_values { |row| row[:share] / 100 },
         accessible_ids: @coverage&.accessible_ids || [])
@@ -191,6 +212,16 @@ class ZakatReview::Report
         return
       end
 
+      if review.local_pricing?
+        record = @answers.dig("metal_quote", "records", metal)
+        if record && record.values_at("market", "date", "basis", "report_currency", "report_per_gram") ==
+            [ @answers["market"], review.assessment_date.iso8601, "dealer_buy", review.currency, value ] &&
+            %w[local manual].include?(record["type"]) && ExchangeRate.valid_rate?(value)
+          return BigDecimal(value)
+        end
+        issue(:"#{metal}_quote")
+        return
+      end
       unless @answers.dig("metal_quote", "metals")&.include?(metal)
         source = @answers["quote_source"]
         issue(:quote) unless source.is_a?(String) && source.present? && source.length <= 200

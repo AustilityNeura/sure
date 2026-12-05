@@ -293,7 +293,7 @@ class ZakatReview::Hawl
       quote = if day == @date
         @gold_price
       else
-        @evidence.historical_prices[day] || rate("XAU", @currency, day)&./(GRAMS_PER_TROY_OUNCE)
+        @evidence.historical_prices[day] || (rate("XAU", @currency, day)&./(GRAMS_PER_TROY_OUNCE) unless @evidence.local_pricing)
       end
       if quote
         return :above if pool >= quote * threshold_grams

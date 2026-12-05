@@ -1,8 +1,9 @@
 <div class="min-w-0 space-y-3 rounded-lg border border-info/20 bg-info/10 p-4">
   <div class="flex flex-wrap items-baseline gap-x-2">
-    <h2 class="font-medium text-primary"><%= t("zakat.prices.title") %></h2>
+    <h2 class="font-medium text-primary"><%= t(quote["type"] == "indicative" ? "zakat.local_prices.indicative" : "zakat.prices.title") %></h2>
     <p class="text-xs text-secondary"><%= t("zakat.prices.per_gram") %></p>
   </div>
+  <% if quote["type"] == "indicative" %><p class="text-xs text-secondary"><%= t("zakat.local_prices.indicative_help") %></p><% end %>
   <dl class="grid min-w-0 grid-cols-2 divide-x divide-subdued border-y border-subdued py-2">
     <% prices.each do |metal, amount| %>
       <div class="min-w-0 px-3 first:ps-0 last:pe-0">

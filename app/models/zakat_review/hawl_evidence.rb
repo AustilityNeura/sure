@@ -4,18 +4,27 @@ class ZakatReview::HawlEvidence
   ENTRY_REFERENCE = /\A[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\z/i
   INCOME_TREATMENTS = %w[independent separated_profit returned_principal excluded].freeze
 
-  attr_reader :scope_complete, :fifo_confirmed, :calendar_confirmed, :historical_prices, :historical_assets
+  attr_reader :scope_complete, :fifo_confirmed, :calendar_confirmed, :historical_prices, :historical_assets,
+    :historical_fx, :local_pricing
 
-  def initialize(answers, date)
+  def initialize(answers, date, local_pricing: false, currency: nil)
     @date = date
     @scope_complete = answers["cash_pool_complete"] == "1"
     @fifo_confirmed = answers["fifo_confirmed"] == "1"
     @calendar_confirmed = answers["calendar_confirmed"] == "1"
+    @local_pricing = local_pricing
+    @historical_fx = {}
     @historical_prices = dated_amounts(answers["historical_prices"], positive: true)
     @historical_assets = dated_amounts(answers["historical_assets"], positive: false)
     if @historical_prices.any? || @historical_assets.any? || answers["historical_ceiling"].present?
       source = answers["historical_source"].to_s.strip
       raise Invalid if source.empty? || source.length > 200
+    end
+    if local_pricing && (@historical_prices.any? || answers["historical_ceiling"].present?)
+      raise Invalid unless answers["historical_market"] == answers["market"] &&
+        answers["historical_local_confirmed"] == "1"
+
+      convert_historical_prices(answers, currency) if @historical_prices.any?
     end
     if answers["historical_ceiling"].present?
       @ceiling = amount(answers["historical_ceiling"])
@@ -66,6 +75,26 @@ class ZakatReview::HawlEvidence
   end
 
   private
+    def convert_historical_prices(answers, currency)
+      original = answers["historical_currency"]
+      raise Invalid unless original.to_s.match?(/\A[A-Z]{3}\z/) && Money::Currency.as_options.any? { |option| option.iso_code == original }
+      return if original == currency
+
+      saved = answers["historical_fx"]
+      rates = if saved
+        saved.transform_keys { |date| Date.iso8601(date) }.transform_values { |rate| BigDecimal(rate) }
+      else
+        ExchangeRate.where(from_currency: original, to_currency: currency, date: @historical_prices.keys).pluck(:date, :rate).to_h
+      end
+      @historical_prices = @historical_prices.each_with_object({}) do |(day, amount), prices|
+        rate = rates[day]
+        next unless ExchangeRate.valid_rate?(rate)
+
+        @historical_fx[day.iso8601] = rate.to_s("F")
+        prices[day] = amount * rate
+      end
+    end
+
     def dated_amounts(raw, positive:)
       values = records(raw).map do |day, value|
         [ parse_date(day, latest: @date - 1), amount(value, positive: positive) ]

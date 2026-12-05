@@ -1,11 +1,24 @@
 <%= turbo_frame_tag "zakat_metal_prices" do %>
   <% if @quote %>
     <%= hidden_field_tag "review[metal_quote]", ZakatReview::MetalQuote.sign(@quote), id: nil %>
-    <%= render "metal_prices", quote: @quote, prices: @quote.fetch("prices") %>
+    <%= render "local_prices", quote: @quote %>
   <% else %>
-    <%= render DS::Alert.new(variant: :warning, message: t("zakat.prices.unavailable")) %>
-    <p class="mt-2 text-xs">
-      <%= link_to t("zakat.prices.refresh"), metal_quotes_zakat_reviews_path(locale: locale_from_param), class: "underline text-secondary" %>
-    </p>
+    <%= render DS::Alert.new(variant: :warning, message: t("zakat.local_prices.status.#{@local.status}")) %>
+    <% @local.previous.to_a.each do |row| %>
+      <p class="mt-2 text-sm text-secondary"><%= t("zakat.local_prices.previous", date: l(Date.iso8601(row.fetch("date"))),
+        amount: zakat_money(row.fetch("amount"), row.fetch("currency"))) %>
+        <%= link_to row.fetch("source"), row.fetch("source_url"), class: "underline", target: "_blank", rel: "noopener noreferrer" %></p>
+    <% end %>
+    <% if %i[stale unavailable exchange].include?(@local.status) %>
+      <p class="mt-2 text-xs">
+        <%= link_to t("zakat.prices.refresh"), metal_quotes_zakat_reviews_path(locale: locale_from_param, market: @market, date: @date.iso8601), class: "underline text-secondary" %>
+      </p>
+    <% end %>
+  <% end %>
+  <% if @quote && !@quote.dig("records", "silver") %>
+    <p class="mt-2 text-sm text-secondary"><%= t("zakat.local_prices.silver_manual") %></p>
+  <% end %>
+  <% if @indicative %>
+    <div class="mt-3"><%= render "metal_prices", quote: @indicative, prices: @indicative.fetch("prices") %></div>
   <% end %>
 <% end %>

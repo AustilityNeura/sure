@@ -1,0 +1,24 @@
+<%# locals: (form:, market:, date:, answers:) %>
+<p class="mb-3 text-sm text-secondary"><%= t("zakat.local_prices.manual_help") %></p>
+<%= form.hidden_field :quote_market, value: answers["quote_market"] || market, data: { zakat_quotes_target: "manualMarket" } %>
+<div class="grid min-w-0 gap-3 sm:grid-cols-2">
+  <%= form.date_field :quote_date, label: t("zakat.local_prices.quote_date"),
+    value: answers["quote_date"] || date, max: Date.current.iso8601 %>
+  <%= form.select :quote_currency, zakat_quote_currencies,
+    { selected: answers["quote_currency"] || ZakatReview::MetalQuote.default_currency(market) || Current.family.currency,
+      label: t("zakat.local_prices.currency") } %>
+  <%= form.select :quote_unit, [[t("zakat.coverage.units.g"), "g"], [t("zakat.coverage.units.ozt"), "ozt"]],
+    { selected: answers["quote_unit"] || "g", label: t("zakat.coverage.unit") } %>
+  <%= form.text_field :quote_source, label: t("zakat.local_prices.source"), value: answers["quote_source"], maxlength: 200 %>
+  <% ZakatReview::MetalQuote::PURE.each do |metal, pure| %>
+    <%= form.number_field "#{metal}_price", label: t("zakat.local_prices.#{metal}_buy"), value: answers["#{metal}_price"], step: "any", min: "0.00000001" %>
+    <%= form.number_field "#{metal}_purity", label: t("zakat.local_prices.#{metal}_purity"),
+      value: answers["#{metal}_purity"] || pure, min: "0.00000001", max: pure, step: "any" %>
+  <% end %>
+  <% %w[quote_confirmed quote_normalized].each do |field| %>
+    <div class="flex items-start gap-3 sm:col-span-2">
+      <%= form.toggle field, checked: answers[field] == "1" %>
+      <%= form.label field, t("zakat.local_prices.#{field}"), class: "text-sm" %>
+    </div>
+  <% end %>
+</div>
