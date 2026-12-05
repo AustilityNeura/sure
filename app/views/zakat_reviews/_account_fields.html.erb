@@ -1,5 +1,5 @@
 <div class="space-y-3" data-controller="zakat-assets">
-  <% selected = input["kind"] || ("debt" if ZakatReview::AssetCoverage::LIABILITIES.include?(account.accountable_type)) %>
+  <% selected = input["kind"] || ("debt" if ZakatReview::ASSET_TREATMENTS[account.accountable_type] == ["debt"]) %>
   <%= render DS::Select.new(form: line, method: :kind, items: zakat_select_items(zakat_kinds(account).reject { |_, value| value.blank? }), selected: selected,
     label: t("zakat.treatment"), placeholder: t("zakat.journey.choose"), scoped_ids: true,
     html_options: { data: { zakat_kind: true, zakat_assets_target: "kind", action: "change->zakat-assets#update" } }) %>
@@ -13,7 +13,7 @@
   <% if account.investment? %>
     <fieldset class="space-y-3" data-zakat-assets-target="fields" data-kinds="cash">
       <div class="flex items-start gap-3">
-        <%= line.toggle :cash_available, checked: input["cash_available"] == "1" %>
+        <%= line.toggle :cash_available, checked: input["cash_available"] == "1", data: { zakat_date_confirmation: true } %>
         <%= line.label :cash_available, t("zakat.brokerage_confirmation"), class: "text-sm" %>
       </div>
       <%= line.select :holdings_treatment, zakat_options(%w[trade long_term restricted metal review], "holdings"),
@@ -27,18 +27,18 @@
         <p class="mb-3 text-sm text-secondary"><%= t("zakat.coverage.capital_help") %></p>
         <div class="grid min-w-0 gap-3 sm:grid-cols-2">
           <%= line.date_field :acquired_on, label: t("zakat.coverage.acquired_on"), value: input["acquired_on"],
-            placeholder: (account.opening_anchor_date&.iso8601 unless account.investment?), max: @date.iso8601 %>
+            placeholder: (account.opening_anchor_date&.iso8601 unless account.investment?), max: @date.iso8601, data: { zakat_evidence_date: true } %>
           <%= line.select :acquisition_method, zakat_options(%w[purchase gift inheritance exchange trade_receivable], "methods"),
             { include_blank: true, selected: input["acquisition_method"], label: t("zakat.coverage.acquisition_method") } %>
           <%= line.select :capital_origin, zakat_options(%w[new carried], "origins"),
             { include_blank: true, selected: input["capital_origin"], label: t("zakat.coverage.capital_origin") } %>
-          <%= line.date_field :capital_on, label: t("zakat.coverage.capital_on"), value: input["capital_on"], max: @date.iso8601 %>
+          <%= line.date_field :capital_on, label: t("zakat.coverage.capital_on"), value: input["capital_on"], max: @date.iso8601, data: { zakat_evidence_date: true } %>
           <%= line.text_field :funding_entry, label: t("zakat.coverage.funding_entry"), value: input["funding_entry"], maxlength: 36, dir: "ltr" %>
           <%= line.text_field :sale_entry, label: t("zakat.coverage.sale_entry"), value: input["sale_entry"], maxlength: 36, dir: "ltr" %>
           <%= line.text_field :capital_evidence, label: t("zakat.coverage.capital_evidence"), value: input["capital_evidence"], maxlength: 200 %>
           <% %w[value_confirmed trade_intent capital_confirmed collectible].each do |field| %>
             <div class="flex items-start gap-3 sm:col-span-2">
-              <%= line.toggle field, checked: input[field] == "1" %>
+              <%= line.toggle field, checked: input[field] == "1", data: { zakat_date_confirmation: (true if field == "value_confirmed") } %>
               <%= line.label field, t("zakat.coverage.#{field}"), class: "text-sm" %>
             </div>
           <% end %>

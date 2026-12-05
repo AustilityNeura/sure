@@ -15,6 +15,12 @@ class ZakatReviewsTest < ApplicationSystemTestCase
     account.entries.create!(date: opening + 1, name: "Old savings", amount: -12_000, currency: "USD", entryable: Transaction.new)
     account.entries.create!(date: date - 2, name: "Gift", amount: -3_000, currency: "USD", entryable: Transaction.new)
     account.balances.create!(date: date, currency: "USD", balance: 15_000, start_cash_balance: 15_000)
+    later = user.family.accounts.create!(name: "Later savings", owner: user, currency: "USD", balance: 7_000,
+      accountable: Depository.new, status: "active")
+    later.balances.create!(date: date + 1, currency: "USD", balance: 7_000, start_cash_balance: 7_000)
+    other = user.family.accounts.create!(name: "Other savings", owner: user, currency: "USD", balance: 90_000,
+      accountable: Depository.new, status: "active")
+    other.balances.create!(date: date, currency: "USD", balance: 90_000, start_cash_balance: 90_000)
     ExchangeRate.insert_all((opening..date).map { |day| { from_currency: "XAU", to_currency: "USD", date: day, rate: "3110.34768" } })
     ExchangeRate.create!(from_currency: "XAG", to_currency: "USD", date: date, rate: "31.1034768")
     sign_in user
@@ -28,9 +34,10 @@ class ZakatReviewsTest < ApplicationSystemTestCase
     assert_no_selector "#market_trigger"
     assert_no_selector "input[name='review[gold_price]']"
     click_button I18n.t("zakat.journey.next", locale: :en)
-    within "section[data-step=assets]" do
-      all("label:has(input:checked)").each(&:click)
-      find("label", text: "Hawl savings").click
+    within "section[data-step=assets] [data-zakat-records-date='#{date.iso8601}']" do
+      assert_no_text "Later savings"
+      assert_text "Other savings"
+      find("label", text: /Hawl savings.*15,000 USD/m).click
     end
     click_button I18n.t("zakat.journey.next", locale: :en)
     within "section[data-step='account-#{account.id}']" do
@@ -62,6 +69,16 @@ class ZakatReviewsTest < ApplicationSystemTestCase
       click_link I18n.t("zakat.title", locale: :ar)
     end
     assert_current_path zakat_reviews_path, wait: 45
+    visit new_zakat_review_path(locale: :ar)
+    find("input[name=assessment_date]").set(date)
+    click_button I18n.t("zakat.journey.next", locale: :ar)
+    assert_selector "html[dir=rtl]"
+    within "section[data-step=assets] [data-zakat-records-date='#{date.iso8601}']" do
+      assert_text "Hawl savings"
+      assert_no_text "Later savings"
+      assert evaluate_script("document.querySelector('[data-zakat-records-date]').scrollWidth <= document.querySelector('[data-zakat-records-date]').clientWidth")
+    end
+
     visit zakat_review_path(review)
     page.execute_script("document.documentElement.dataset.theme = 'dark'")
     assert_selector "html[dir=rtl][data-theme=dark]"

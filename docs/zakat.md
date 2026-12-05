@@ -4,7 +4,7 @@ Enable **Settings → Preferences → Preview features**, then choose **Zakat** 
 
 ## What the report calculates
 
-Choose an assessment date, each account's purpose, and your ownership share. Record the facts for metal acquisitions and any capital history missing from Sure. The analysis calculates completed and pending Hawl. Confirm it before saving, or save the facts privately and complete them later.
+Choose an assessment date. Sure lists the accounts and assets with ledger records on or before that date, with the latest recorded balance or valuation and its date if it is older. Choose the items you want to assess, then confirm each item's purpose and your ownership share where applicable. Record the facts for metal acquisitions and any capital history missing from Sure. The analysis calculates completed and pending Hawl. Confirm it before saving, or save the facts privately and complete them later.
 
 New reviews use the international wholesale buying prices from [Standard Bullion](https://standardbullion.com/market-data) for today. For earlier dates, Sure uses stored gold and silver spot rates or requests an observation for the exact date from [Frankfurter](https://frankfurter.dev/). The estimate records the source and shows the price per fine gram in the reporting currency. If USD-to-JOD exchange data is unavailable, converting an international quote can use the [Central Bank of Jordan's published central rate](https://www.cbj.gov.jo/EN/Pages/Overview_of_the_Central_Bank_of_Jordan). A troy ounce is 31.1034768 grams. Use the optional manual price fields to substitute a dated price per fine gram, such as the price a dealer would pay the metal's owner, excluding workmanship. [Jordanian Iftaa ruling 4327](https://www.aliftaa.jo/fatwa/4327/).
 

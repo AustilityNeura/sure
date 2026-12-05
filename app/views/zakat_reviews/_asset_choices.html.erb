@@ -1,0 +1,29 @@
+<%# locals: (selections:) %>
+<div class="grid gap-2 @md:grid-cols-2 @7xl:grid-cols-3" data-zakat-records-date="<%= @date.iso8601 %>">
+  <p class="text-sm font-medium text-primary @md:col-span-2 @7xl:col-span-3"><%= t("zakat.journey.assets.recorded_on", date: l(@date, format: :long)) %></p>
+  <% if dated_assets.empty? %>
+    <p class="text-sm text-secondary @md:col-span-2 @7xl:col-span-3"><%= t("zakat.journey.assets.empty") %></p>
+  <% end %>
+  <% dated_assets.each do |asset| %>
+    <% account = asset.account %>
+    <%= render "journey_choice", key: "account-#{account.id}", name: account.name,
+      icon_name: account.investment? ? "chart-line" : (account.accountable_type == "Property" ? "house" : "landmark"),
+      selected: selections.dig(account.id, "kind").present? do %>
+      <% if asset.amount.nil? %>
+        <%= t("zakat.journey.assets.missing_balance") %>
+      <% else %>
+        <span class="privacy-sensitive">
+          <% if asset.cash.nil? %>
+            <bdi><%= zakat_money(asset.amount, account.currency) %></bdi>
+          <% else %>
+            <span class="block"><%= t("zakat.journey.assets.brokerage_cash") %> <bdi><%= zakat_money(asset.cash, account.currency) %></bdi></span>
+            <span class="block"><%= t("zakat.journey.assets.brokerage_holdings") %> <bdi><%= zakat_money(asset.holdings, account.currency) %></bdi></span>
+          <% end %>
+        </span>
+        <% if asset.date < @date %>
+          <span class="block"><%= t("zakat.journey.assets.last_record", date: l(asset.date, format: :long)) %></span>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

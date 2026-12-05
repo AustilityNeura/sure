@@ -9,6 +9,8 @@
       zakat_wizard_initial_value: (@report ? "review" : "date"),
       zakat_wizard_date_help_value: t("zakat.journey.pick_date"),
       zakat_wizard_asset_help_value: t("zakat.journey.pick_asset"),
+      zakat_wizard_asset_choices_url_value: asset_choices_zakat_reviews_path(locale: locale_from_param),
+      zakat_wizard_asset_load_error_value: t("zakat.journey.assets.load_error"),
       zakat_wizard_kind_help_value: t("zakat.journey.pick_kind"),
       zakat_wizard_analysis_error_value: t("zakat.journey.analysis_error"),
       zakat_wizard_market_help_value: t("zakat.local_prices.market"),
@@ -39,13 +41,15 @@
 
       <%= render "journey_step", key: "assets", title: t("zakat.journey.assets.title"), phase: t("zakat.journey.assets.phase"),
         icon_name: "wallet", hint: t("zakat.journey.assets.hint"), split: true do %>
-        <div class="grid gap-2 @md:grid-cols-2 @7xl:grid-cols-3" hidden data-zakat-wizard-target="choices">
-          <% @accounts.each do |account| %>
-            <%= render "journey_choice", key: "account-#{account.id}", name: account.name, detail: account.currency,
-              icon_name: account.investment? ? "chart-line" : (account.accountable_type == "Property" ? "house" : "landmark"),
-              selected: selections.dig(account.id, "kind").present? || (!@report && ZakatReview::AssetCoverage::LIABILITIES.include?(account.accountable_type)) %>
-          <% end %>
-          <%= render "journey_choice", key: "metals", name: t("zakat.metals"), detail: nil, icon_name: "coins", selected: lots.present? || @legacy_metals %>
+        <div class="space-y-3" hidden data-zakat-wizard-target="choices">
+          <div data-zakat-wizard-target="assetChoices">
+            <%= render "asset_choices", selections: selections %>
+          </div>
+          <div class="grid gap-2 @md:grid-cols-2 @7xl:grid-cols-3">
+            <%= render "journey_choice", key: "metals", name: t("zakat.metals"), icon_name: "coins", selected: lots.present? || @legacy_metals do %>
+              <%= t("zakat.journey.assets.add_metals") %>
+            <% end %>
+          </div>
         </div>
         <%= render DS::Disclosure.new(variant: :inline) do |disclosure| %>
           <% disclosure.with_summary_content do %>
